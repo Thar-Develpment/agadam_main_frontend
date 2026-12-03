@@ -1135,15 +1135,9 @@ const drawTemplate2_ModernMinimalist = (ctx, W, H, shopName, shopLogoImg, livePr
 };
 
 // ==============================
-// TEMPLATE 3: Forest Emerald & Gold PTR Shield
+// SHARED HELPERS FOR TEMPLATES 3 & 4
 // ==============================
-const drawTemplate3_BridalEmerald = (ctx, W, H, shopName, shopLogoImg, livePrices, shopInfo, hallmarkImg = null, rateNote = "") => {
-  ctx.save();
-  const sx = W / 1080, sy = H / 1920, sc = Math.min(sx, sy);
-  const cx = W / 2;
-  const now = new Date();
-  const dateStr = now.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
-  const rates = getFormattedRates(livePrices);
+const getTenantFooterDetails = (shopInfo) => {
   const phone = shopInfo?.phonePrimary || shopInfo?.phone || shopInfo?.whatsapp_no || "+91 99520 54493";
   const rawAddress = (shopInfo?.address || shopInfo?.fullAddress || shopInfo?.showroomAddress || "").trim();
   const rawCity = (shopInfo?.city || "").trim();
@@ -1153,194 +1147,689 @@ const drawTemplate3_BridalEmerald = (ctx, W, H, shopName, shopLogoImg, livePrice
   } else if (rawCity && !address.toLowerCase().includes(rawCity.toLowerCase())) {
     address = `${address}, ${rawCity}`;
   }
+  return { phone, address };
+};
 
-  ctx.fillStyle = "rgba(0, 10, 5, 0.22)";
-  ctx.fillRect(0, 0, W, H);
-
-  // --- TOP HEADER LOGO & SHOP NAME (NO BACKGROUND COLOR) ---
-  const topY = 25 * sy;
-  const maxLogoW = 560 * sx, maxLogoH = 340 * sy;
-  drawCenteredHeaderLogoAndShopName(ctx, W, topY, shopName, shopLogoImg, maxLogoW, maxLogoH, 68, sc, sx, sy, "#FFDA6A", "#6EE7B7");
-
-  // --- SIDE-BY-SIDE SCALLOPED CREST CARDS & RATES HEADER ---
-  const cardW = 325 * sx, cardH = 285 * sy, cardY = 1240 * sy;
-  const leftX = cx - cardW - 18 * sx;
-  const rightX = cx + 18 * sx;
-
-  // RATES HEADER LINE
-  const headerY = 1200 * sy;
+const drawPillLabel = (ctx, x, y, w, h, r, fillStyle, strokeStyle, strokeWidth, text, textColor, font) => {
   ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14 * sc;
-  ctx.textAlign = "left"; ctx.fillStyle = "#FFFFFF"; ctx.font = `bold ${Math.round(40 * sc)}px Georgia, "Playfair Display", serif`;
-  ctx.fillText("TODAY'S GOLD RATE", leftX, headerY);
-  ctx.textAlign = "right"; ctx.fillStyle = "#FFDA6A"; ctx.font = `bold ${Math.round(34 * sc)}px "Outfit", "Inter", sans-serif`;
-  ctx.fillText(dateStr, rightX + cardW, headerY);
-  ctx.restore();
-
-  // SIDE-BY-SIDE CARDS
-  renderScallopedCrestCard(ctx, leftX, cardY, cardW, cardH, "Gold Rate", "1GM  22K", rates.gold1gStr, sc, sx, sy, "gold");
-  renderScallopedCrestCard(ctx, rightX, cardY, cardW, cardH, "Silver Rate", "1GM", rates.silver1gStr, sc, sx, sy, "silver");
-
-  // FOOTER SECTION (PHONE ON TOP, FULL SIZE ADDRESS, SMALL 916 HALLMARK BELOW IN CORNER)
-  const fY = 1575 * sy;
-  ctx.fillStyle = "#010A05";
-  ctx.fillRect(0, fY, W, H - fY);
-
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.45)";
-  ctx.lineWidth = 1.6 * sc;
   ctx.beginPath();
-  ctx.moveTo(60 * sx, fY);
-  ctx.lineTo(W - 60 * sx, fY);
+  roundRect(ctx, x, y, w, h, r);
+  if (fillStyle) {
+    ctx.fillStyle = fillStyle;
+    ctx.fill();
+  }
+  if (strokeStyle) {
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = strokeWidth;
+    ctx.stroke();
+  }
+  ctx.fillStyle = textColor;
+  ctx.font = font;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x + w / 2, y + h / 2 + 1);
+  ctx.restore();
+};
+
+const drawFittedSingleLineText = (ctx, text, x, y, maxW, baseSize, minSize, fontPrefix, fontSuffix, color, align = "left") => {
+  ctx.save();
+  let size = Math.round(baseSize);
+  ctx.font = `${fontPrefix} ${size}px ${fontSuffix}`;
+  let measured = ctx.measureText(text).width;
+  if (measured > maxW && measured > 0) {
+    size = Math.max(Math.round(minSize), Math.floor(size * (maxW / measured)));
+    ctx.font = `${fontPrefix} ${size}px ${fontSuffix}`;
+  }
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+};
+
+const drawWrappedFooterAddress = (ctx, addressText, startX, centerY, maxWidth, baseSize, minSize, maxLines, color = "#F8FAFC") => {
+  if (!addressText) return;
+  const cleanText = String(addressText).replace(/[\r\n]+/g, ", ").replace(/\s+/g, " ").trim();
+  if (!cleanText) return;
+
+  const words = cleanText.split(" ").filter(Boolean);
+  const getLinesForSize = (size) => {
+    ctx.font = `500 ${size}px "Inter", "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    const resLines = [];
+    let curLine = "";
+    for (let i = 0; i < words.length; i++) {
+      const w = words[i];
+      const test = curLine ? `${curLine} ${w}` : w;
+      if (ctx.measureText(test).width <= maxWidth) {
+        curLine = test;
+      } else {
+        if (curLine) resLines.push(curLine);
+        curLine = w;
+      }
+    }
+    if (curLine) resLines.push(curLine);
+    return resLines;
+  };
+
+  let fontSize = Math.round(baseSize);
+  let lines = getLinesForSize(fontSize);
+  while (lines.length > maxLines && fontSize > Math.round(minSize)) {
+    fontSize -= 2;
+    lines = getLinesForSize(fontSize);
+  }
+  if (lines.length > maxLines) {
+    lines = lines.slice(0, maxLines);
+  }
+
+  ctx.save();
+  ctx.font = `500 ${fontSize}px "Inter", "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+  ctx.fillStyle = color;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+  ctx.shadowBlur = 6;
+  const lineH = Math.round(fontSize * 1.28);
+  const firstY = centerY - ((lines.length - 1) * lineH) / 2;
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, startX, firstY + idx * lineH);
+  });
+  ctx.restore();
+};
+
+const drawHorizontalThreePartFooter = (ctx, W, H, fY, phone, address, hallmarkImg, sc, sx, sy, bgColor = "#090B0C") => {
+  const footerH = H - fY;
+  const footerCenterY = fY + footerH / 2;
+
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(0, fY, W, footerH);
+
+  // Top Gold Line
+  ctx.strokeStyle = "#D4AF37";
+  ctx.lineWidth = 2 * sc;
+  ctx.beginPath();
+  ctx.moveTo(0, fY);
+  ctx.lineTo(W, fY);
   ctx.stroke();
 
-  const footerLeftX = 70 * sx;
+  // Left: BIS 916 Hallmark
+  drawRealBIS916Hallmark(ctx, 118 * sx, footerCenterY, sc * 0.56, "dark", hallmarkImg);
 
-  // 1. TOP LINE: Phone
-  const phoneY = fY + 54 * sy;
-  drawVectorIconBadge(ctx, footerLeftX, phoneY, 28 * sc, "phone", sc, "#FFDA6A");
+  // Center: Phone Icon + Phone Number
+  const phoneIconX = 258 * sx;
+  drawVectorIconBadge(ctx, phoneIconX, footerCenterY, 22 * sc, "phone", sc, "#FFFFFF");
 
+  drawFittedSingleLineText(
+    ctx,
+    phone,
+    phoneIconX + 34 * sx,
+    footerCenterY + 14 * sy,
+    330 * sx,
+    42 * sc,
+    26 * sc,
+    "700",
+    '"Inter", "Plus Jakarta Sans", sans-serif',
+    "#FFFFFF",
+    "left"
+  );
+
+  // Right: Wrapped Address
+  const addrStartX = 640 * sx;
+  const addrMaxW = W - addrStartX - 32 * sx;
+  drawWrappedFooterAddress(ctx, address, addrStartX, footerCenterY, addrMaxW, 28 * sc, 20 * sc, 3, "#F1F5F9");
+};
+
+const getDayOrdinalSuffix = (day) => {
+  if (day >= 11 && day <= 13) return "th";
+  switch (day % 10) {
+    case 1: return "st";
+    case 2: return "nd";
+    case 3: return "rd";
+    default: return "th";
+  }
+};
+
+const drawRateCircleMedallion = (ctx, cxPos, cyPos, radius, topLabel, priceStr, bottomLabel, sc, isBig = false) => {
   ctx.save();
-  ctx.textAlign = "left";
-  ctx.shadowColor = "rgba(255, 218, 106, 0.6)";
-  ctx.shadowBlur = 10 * sc;
-  ctx.fillStyle = "#FFDA6A";
-  ctx.font = `bold ${Math.round(68 * sc)}px "Inter", "Outfit", "Segoe UI", sans-serif`;
-  ctx.fillText(phone, footerLeftX + 54 * sx, phoneY + 20 * sy);
-  ctx.restore();
 
-  // 2. MIDDLE LINE: Address covering full width, increased size
-  const pinY = fY + 128 * sy;
-  drawVectorIconBadge(ctx, footerLeftX, pinY + 8 * sy, 24 * sc, "pin", sc, "#D4AF37");
+  // Circle Shadow & Radial Emerald Fill
+  ctx.shadowColor = "rgba(0, 0, 0, 0.68)";
+  ctx.shadowBlur = 22 * sc;
+  ctx.shadowOffsetY = 8 * sc;
 
-  const addressStartX = footerLeftX + 54 * sx;
-  const addressMaxW = W - addressStartX - 70 * sx;
+  const radGrad = ctx.createRadialGradient(cxPos, cyPos - radius * 0.15, radius * 0.1, cxPos, cyPos, radius);
+  radGrad.addColorStop(0, "#08421A");
+  radGrad.addColorStop(0.68, "#04260E");
+  radGrad.addColorStop(1, "#021306");
 
-  ctx.save();
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#F8FAFC";
-  ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
-  ctx.shadowBlur = 8 * sc;
-  drawShowroomAddress(ctx, address, addressStartX, pinY + 14 * sy, addressMaxW, sc, 2);
-  ctx.restore();
+  ctx.fillStyle = radGrad;
+  ctx.beginPath();
+  ctx.arc(cxPos, cyPos, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
 
-  // 3. BELOW ADDRESS: Small 916 Hallmark Logo in Bottom Corner
-  const hallmarkCenterX = W - 110 * sx;
-  const hallmarkCenterY = H - 52 * sy;
-  drawRealBIS916Hallmark(ctx, hallmarkCenterX, hallmarkCenterY, sc * 0.48, "emerald", hallmarkImg);
+  // Metallic Gold Border
+  const ringGrad = ctx.createLinearGradient(cxPos - radius, cyPos - radius, cxPos + radius, cyPos + radius);
+  ringGrad.addColorStop(0, "#FFE680");
+  ringGrad.addColorStop(0.5, "#D4AF37");
+  ringGrad.addColorStop(1, "#9E7B15");
 
-  const btmGoldGrad = ctx.createLinearGradient(0, 0, W, 0);
-  btmGoldGrad.addColorStop(0, "rgba(212,175,55,0.2)"); btmGoldGrad.addColorStop(0.5, "#D4AF37"); btmGoldGrad.addColorStop(1, "rgba(212,175,55,0.2)");
-  ctx.fillStyle = btmGoldGrad; ctx.fillRect(0, H - 6 * sy, W, 6 * sy);
+  ctx.strokeStyle = ringGrad;
+  ctx.lineWidth = (isBig ? 3.5 : 2.8) * sc;
+  ctx.beginPath();
+  ctx.arc(cxPos, cyPos, radius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Typography Inside Circle
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#FFFFFF";
+
+  const topSize = Math.round((isBig ? 40 : 30) * sc);
+  ctx.font = `500 ${topSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText(topLabel, cxPos, cyPos - radius * 0.48);
+
+  const basePriceSize = isBig ? 58 : 44;
+  const minPriceSize = isBig ? 36 : 28;
+  drawFittedSingleLineText(
+    ctx,
+    priceStr,
+    cxPos,
+    cyPos + (isBig ? 4 : 2) * sc,
+    radius * 1.64,
+    basePriceSize * sc,
+    minPriceSize * sc,
+    "800",
+    '"Plus Jakarta Sans", "Inter", sans-serif',
+    "#FFFFFF",
+    "center"
+  );
+
+  const btmSize = Math.round((isBig ? 42 : 30) * sc);
+  ctx.font = `${bottomLabel === "SILVER" ? 800 : 600} ${btmSize}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText(bottomLabel, cxPos, cyPos + radius * 0.50);
+
   ctx.restore();
 };
 
 // ==============================
-// TEMPLATE 4: Champagne & Rose Gold PTR Shield
+// TEMPLATE 2 (Image Box 2): Emerald Orbit Showcase (Floating Rate Circles & Lower Brand Block)
+// ==============================
+const drawTemplate2_CircularOrbit = (ctx, W, H, shopName, shopLogoImg, livePrices, shopInfo, hallmarkImg = null, _rateNote = "") => {
+  ctx.save();
+  const sx = W / 1080, sy = H / 1920, sc = Math.min(sx, sy);
+  const cx = W / 2;
+  const now = new Date();
+  const dayNum = now.getDate();
+  const dayStr = String(dayNum).padStart(2, "0");
+  const ordinal = getDayOrdinalSuffix(dayNum);
+  const monthFull = now.toLocaleDateString("en-IN", { month: "long" }).toUpperCase();
+  const yearStr = String(now.getFullYear());
+  const rates = getFormattedRates(livePrices);
+  const { phone, address } = getTenantFooterDetails(shopInfo);
+
+  // Subtle top & bottom readability scrims
+  const topScrim = ctx.createLinearGradient(0, 0, 0, 420 * sy);
+  topScrim.addColorStop(0, "rgba(10, 6, 3, 0.56)");
+  topScrim.addColorStop(0.65, "rgba(10, 6, 3, 0.22)");
+  topScrim.addColorStop(1, "rgba(10, 6, 3, 0)");
+  ctx.fillStyle = topScrim;
+  ctx.fillRect(0, 0, W, 420 * sy);
+
+  const bottomScrim = ctx.createLinearGradient(0, 1180 * sy, 0, 1755 * sy);
+  bottomScrim.addColorStop(0, "rgba(10, 6, 3, 0)");
+  bottomScrim.addColorStop(0.45, "rgba(10, 6, 3, 0.45)");
+  bottomScrim.addColorStop(1, "rgba(10, 6, 3, 0.85)");
+  ctx.fillStyle = bottomScrim;
+  ctx.fillRect(0, 1180 * sy, W, 575 * sy);
+
+  // --- TOP HEADER: "TODAY'S GOLD RATE" & "03rd DECEMBER 2026" ---
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.78)";
+  ctx.shadowBlur = 12 * sc;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.font = `600 ${Math.round(35 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText("TODAY'S GOLD RATE", cx, 92 * sy);
+
+  // Ordinal Date centered as a single crisp line
+  const restDateStr = ` ${monthFull} ${yearStr}`;
+  ctx.font = `700 ${Math.round(58 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  const dayW = ctx.measureText(dayStr).width;
+  const restW = ctx.measureText(restDateStr).width;
+  ctx.font = `700 ${Math.round(34 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  const ordW = ctx.measureText(ordinal).width;
+
+  const totalDateW = dayW + ordW + restW;
+  const maxDateW = W - 80 * sx;
+  const dateScale = totalDateW > maxDateW ? maxDateW / totalDateW : 1;
+
+  const dateY = 160 * sy;
+  const startDateX = cx - (totalDateW * dateScale) / 2;
+  ctx.textAlign = "left";
+
+  ctx.font = `700 ${Math.round(58 * sc * dateScale)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText(dayStr, startDateX, dateY);
+
+  ctx.font = `700 ${Math.round(34 * sc * dateScale)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText(ordinal, startDateX + dayW * dateScale, dateY - 4 * sy);
+
+  ctx.font = `700 ${Math.round(58 * sc * dateScale)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText(restDateStr, startDateX + (dayW + ordW) * dateScale, dateY);
+  ctx.restore();
+
+  // --- 3 OVERLAPPING CIRCULAR RATE MEDALLIONS (Side circles behind center 8GM circle) ---
+  drawRateCircleMedallion(ctx, cx - 252 * sx, 540 * sy, 136 * sc, "1GM", rates.gold1gStr, "22K", sc, false);
+  drawRateCircleMedallion(ctx, cx + 252 * sx, 495 * sy, 136 * sc, "1GM", rates.silver1gStr, "SILVER", sc, false);
+  drawRateCircleMedallion(ctx, cx, 392 * sy, 200 * sc, "8GM", rates.gold8gStr, "22K", sc, true);
+
+  // --- LOWER-MIDDLE CENTERED SHOWROOM LOGO & NAME ---
+  drawCenteredHeaderLogoAndShopName(ctx, W, 1280 * sy, shopName, shopLogoImg, 480 * sx, 280 * sy, 62, sc, sx, sy, (c, cxPos) => {
+    const nameGrad = c.createLinearGradient(cxPos - 180 * sx, 0, cxPos + 180 * sx, 0);
+    nameGrad.addColorStop(0, "#FFE566");
+    nameGrad.addColorStop(0.5, "#FFF6D4");
+    nameGrad.addColorStop(1, "#D4AF37");
+    return nameGrad;
+  }, "#FFE566");
+
+  // --- HORIZONTAL 3-PART FOOTER ---
+  drawHorizontalThreePartFooter(ctx, W, H, 1755 * sy, phone, address, hallmarkImg, sc, sx, sy, "#120B07");
+
+  ctx.restore();
+};
+
+// ==============================
+// TEMPLATE 3: Emerald Gold Rate Banner (Top Date & 3-Column Dashed Rate Strip)
+// ==============================
+const drawTemplate3_BridalEmerald = (ctx, W, H, shopName, shopLogoImg, livePrices, shopInfo, hallmarkImg = null, rateNote = "") => {
+  ctx.save();
+  const sx = W / 1080, sy = H / 1920, sc = Math.min(sx, sy);
+  const now = new Date();
+  const dayStr = String(now.getDate()).padStart(2, "0");
+  const monthStr = now.toLocaleDateString("en-IN", { month: "short" }).toUpperCase();
+  const yearStr = String(now.getFullYear());
+  const rates = getFormattedRates(livePrices);
+  const { phone, address } = getTenantFooterDetails(shopInfo);
+
+  // Subtle top & bottom readability scrims so the middle background image stays vivid
+  const topScrim = ctx.createLinearGradient(0, 0, 0, 520 * sy);
+  topScrim.addColorStop(0, "rgba(1, 24, 16, 0.62)");
+  topScrim.addColorStop(0.65, "rgba(1, 24, 16, 0.25)");
+  topScrim.addColorStop(1, "rgba(1, 24, 16, 0)");
+  ctx.fillStyle = topScrim;
+  ctx.fillRect(0, 0, W, 520 * sy);
+
+  const bottomScrim = ctx.createLinearGradient(0, 1520 * sy, 0, H);
+  bottomScrim.addColorStop(0, "rgba(1, 18, 12, 0)");
+  bottomScrim.addColorStop(0.45, "rgba(1, 18, 12, 0.68)");
+  bottomScrim.addColorStop(1, "rgba(1, 14, 10, 0.92)");
+  ctx.fillStyle = bottomScrim;
+  ctx.fillRect(0, 1520 * sy, W, H - 1520 * sy);
+
+  // --- TOP HEADER LOGO & SHOP NAME ---
+  const topY = 25 * sy;
+  const maxLogoW = 480 * sx, maxLogoH = 280 * sy;
+  drawCenteredHeaderLogoAndShopName(ctx, W, topY, shopName, shopLogoImg, maxLogoW, maxLogoH, 64, sc, sx, sy, (c, cxPos) => {
+    const nameGrad = c.createLinearGradient(cxPos - 180 * sx, 0, cxPos + 180 * sx, 0);
+    nameGrad.addColorStop(0, "#FFE566");
+    nameGrad.addColorStop(0.5, "#FFF6D4");
+    nameGrad.addColorStop(1, "#D4AF37");
+    return nameGrad;
+  }, "#FFE566");
+
+  // --- DATE & "Today's GOLD RATE" ROW ---
+  const rowBaseY = 532 * sy;
+  const leftMargin = 62 * sx;
+  const rightMargin = W - 62 * sx;
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.75)";
+  ctx.shadowBlur = 12 * sc;
+  ctx.fillStyle = "#FFFFFF";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+
+  // Left: Big Day + Stacked Month & Year
+  ctx.font = `900 ${Math.round(134 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText(dayStr, leftMargin, rowBaseY);
+  const dayW = ctx.measureText(dayStr).width;
+
+  const stackX = leftMargin + dayW + 14 * sx;
+  ctx.font = `800 ${Math.round(46 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText(monthStr, stackX, rowBaseY - 52 * sy);
+  ctx.fillText(yearStr, stackX, rowBaseY - 4 * sy);
+
+  // Right: "Today's" over "GOLD RATE"
+  ctx.font = `800 ${Math.round(58 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  const goldWordW = ctx.measureText("GOLD").width;
+  ctx.font = `300 ${Math.round(58 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  const rateWordW = ctx.measureText(" RATE").width;
+  const titleBlockStartX = rightMargin - (goldWordW + rateWordW);
+
+  ctx.font = `400 ${Math.round(44 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText("Today's", titleBlockStartX, rowBaseY - 62 * sy);
+
+  ctx.font = `800 ${Math.round(58 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText("GOLD", titleBlockStartX, rowBaseY - 4 * sy);
+
+  ctx.font = `300 ${Math.round(58 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText(" RATE", titleBlockStartX + goldWordW, rowBaseY - 4 * sy);
+  ctx.restore();
+
+  // --- 3-COLUMN GOLD-BORDERED RATE BAR ---
+  const boxX = 60 * sx;
+  const boxY = 568 * sy;
+  const boxW = W - 120 * sx;
+  const boxH = 166 * sy;
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+  ctx.shadowBlur = 18 * sc;
+  ctx.shadowOffsetY = 6 * sc;
+
+  const boxBgGrad = ctx.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
+  boxBgGrad.addColorStop(0, "rgba(4, 38, 28, 0.80)");
+  boxBgGrad.addColorStop(0.5, "rgba(2, 26, 19, 0.86)");
+  boxBgGrad.addColorStop(1, "rgba(4, 34, 24, 0.80)");
+  ctx.fillStyle = boxBgGrad;
+  ctx.beginPath();
+  roundRect(ctx, boxX, boxY, boxW, boxH, 22 * sc);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  const borderGrad = ctx.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
+  borderGrad.addColorStop(0, "#FDE68A");
+  borderGrad.addColorStop(0.5, "#D4AF37");
+  borderGrad.addColorStop(1, "#F5E6B3");
+  ctx.strokeStyle = borderGrad;
+  ctx.lineWidth = 2.6 * sc;
+  ctx.stroke();
+  ctx.restore();
+
+  // Vertical Dashed Dividers
+  const colW = boxW / 3;
+  [1, 2].forEach((idx) => {
+    const divX = boxX + colW * idx;
+    ctx.save();
+    ctx.strokeStyle = "rgba(245, 230, 179, 0.85)";
+    ctx.lineWidth = 4.5 * sc;
+    ctx.setLineDash([7 * sc, 7 * sc]);
+    ctx.beginPath();
+    ctx.moveTo(divX, boxY + 18 * sy);
+    ctx.lineTo(divX, boxY + boxH - 18 * sy);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 3 Rate Columns
+  const cols = [
+    { pill: "1GM", pillBg: "#F3D3AD", pillColor: "#1A0E03", sub: "22K", price: rates.gold1gStr, priceColor: "#FFFFFF" },
+    { pill: "8GM", pillBg: "#F3D3AD", pillColor: "#1A0E03", sub: "22K", price: rates.gold8gStr, priceColor: "#FDE047" },
+    { pill: "1GM", pillBg: "#E2E0EA", pillColor: "#0F172A", sub: "SILVER", price: rates.silver1gStr, priceColor: "#FFFFFF" },
+  ];
+
+  cols.forEach((col, i) => {
+    const colStartX = boxX + i * colW + 28 * sx;
+    const pillW = 88 * sx;
+    const pillH = 38 * sy;
+    const pillY = boxY + 22 * sy;
+
+    drawPillLabel(
+      ctx,
+      colStartX,
+      pillY,
+      pillW,
+      pillH,
+      10 * sc,
+      col.pillBg,
+      null,
+      0,
+      col.pill,
+      col.pillColor,
+      `700 ${Math.round(24 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`
+    );
+
+    ctx.save();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = col.sub === "SILVER"
+      ? `700 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`
+      : `800 ${Math.round(33 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(col.sub, colStartX + pillW + 16 * sx, pillY + pillH / 2 + 1);
+    ctx.restore();
+
+    drawFittedSingleLineText(
+      ctx,
+      col.price,
+      colStartX,
+      boxY + 132 * sy,
+      colW - 52 * sx,
+      56 * sc,
+      34 * sc,
+      "700",
+      '"Plus Jakarta Sans", "Inter", sans-serif',
+      col.priceColor,
+      "left"
+    );
+  });
+
+  // --- BOTTOM FOOTER (PHONE, ADDRESS LEFT; BIS 916 HALLMARK RIGHT) ---
+  const footerLeftX = 56 * sx;
+  const phoneY = 1730 * sy;
+  drawVectorIconBadge(ctx, footerLeftX, phoneY, 22 * sc, "phone", sc, "#FFE566");
+
+  drawFittedSingleLineText(
+    ctx,
+    phone,
+    footerLeftX + 42 * sx,
+    phoneY + 14 * sy,
+    W - (footerLeftX + 42 * sx) - 260 * sx,
+    44 * sc,
+    30 * sc,
+    "700",
+    '"Inter", "Plus Jakarta Sans", sans-serif',
+    "#FFFFFF",
+    "left"
+  );
+
+  const pinY = 1796 * sy;
+  drawVectorIconBadge(ctx, footerLeftX, pinY + 8 * sy, 22 * sc, "pin", sc, "#D4AF37");
+
+  const addrStartX = footerLeftX + 42 * sx;
+  const addrMaxW = W - addrStartX - 265 * sx;
+  drawWrappedFooterAddress(ctx, address, addrStartX, pinY + 26 * sy, addrMaxW, 34 * sc, 24 * sc, 2, "#F8FAFC");
+
+  // Bottom-Right BIS 916 Hallmark
+  drawRealBIS916Hallmark(ctx, W - 122 * sx, H - 64 * sy, sc * 0.52, "emerald", hallmarkImg);
+
+  ctx.restore();
+};
+
+// ==============================
+// TEMPLATE 4: Obsidian Glass Showcase (Bottom Floating Date + 3-Col Rate Box + Strip Footer)
 // ==============================
 const drawTemplate4_SolitaireDark = (ctx, W, H, shopName, shopLogoImg, livePrices, shopInfo, hallmarkImg = null, rateNote = "") => {
   ctx.save();
   const sx = W / 1080, sy = H / 1920, sc = Math.min(sx, sy);
   const cx = W / 2;
   const now = new Date();
-  const dateStr = now.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
+  const dayStr = String(now.getDate()).padStart(2, "0");
+  const fullMonth = now.toLocaleDateString("en-IN", { month: "long" });
+  const yearStr = String(now.getFullYear());
+  const formattedFullDate = `${dayStr} - ${fullMonth} - ${yearStr}`;
   const rates = getFormattedRates(livePrices);
-  const phone = shopInfo?.phonePrimary || shopInfo?.phone || shopInfo?.whatsapp_no || "+91 99520 54493";
-  const rawAddress = (shopInfo?.address || shopInfo?.fullAddress || shopInfo?.showroomAddress || "").trim();
-  const rawCity = (shopInfo?.city || "").trim();
-  let address = rawAddress;
-  if (!address) {
-    address = rawCity ? `${rawCity}, Tamil Nadu` : "Tuticorin, Tamil Nadu";
-  } else if (rawCity && !address.toLowerCase().includes(rawCity.toLowerCase())) {
-    address = `${address}, ${rawCity}`;
-  }
+  const { phone, address } = getTenantFooterDetails(shopInfo);
 
-  ctx.fillStyle = "rgba(15, 8, 4, 0.22)";
-  ctx.fillRect(0, 0, W, H);
+  // Top readability scrim
+  const topScrim = ctx.createLinearGradient(0, 0, 0, 420 * sy);
+  topScrim.addColorStop(0, "rgba(6, 10, 10, 0.62)");
+  topScrim.addColorStop(0.65, "rgba(6, 10, 10, 0.25)");
+  topScrim.addColorStop(1, "rgba(6, 10, 10, 0)");
+  ctx.fillStyle = topScrim;
+  ctx.fillRect(0, 0, W, 420 * sy);
 
-  const lsW = 12 * sx;
-  const lsGrad = ctx.createLinearGradient(0, 0, lsW, 0);
-  lsGrad.addColorStop(0, "#A06040"); lsGrad.addColorStop(1, "#D4916A");
-  ctx.fillStyle = lsGrad; ctx.fillRect(0, 0, lsW, H);
-  const rsGrad = ctx.createLinearGradient(W - lsW, 0, W, 0);
-  rsGrad.addColorStop(0, "#D4916A"); rsGrad.addColorStop(1, "#A06040");
-  ctx.fillStyle = rsGrad; ctx.fillRect(W - lsW, 0, lsW, H);
+  // Lower readability scrim above footer
+  const midBottomScrim = ctx.createLinearGradient(0, 1180 * sy, 0, 1755 * sy);
+  midBottomScrim.addColorStop(0, "rgba(5, 10, 9, 0)");
+  midBottomScrim.addColorStop(0.55, "rgba(5, 10, 9, 0.42)");
+  midBottomScrim.addColorStop(1, "rgba(5, 10, 9, 0.78)");
+  ctx.fillStyle = midBottomScrim;
+  ctx.fillRect(0, 1180 * sy, W, 575 * sy);
 
-  const roseBar = ctx.createLinearGradient(0, 0, W, 0);
-  roseBar.addColorStop(0, "rgba(212,145,106,0.3)"); roseBar.addColorStop(0.5, "rgba(212,145,106,0.9)"); roseBar.addColorStop(1, "rgba(212,145,106,0.3)");
-
-  // --- TOP HEADER LOGO & SHOP NAME (NO BACKGROUND COLOR) ---
+  // --- TOP HEADER LOGO & SHOP NAME ---
   const topY = 25 * sy;
-  const maxLogoW = 560 * sx, maxLogoH = 340 * sy;
-  drawCenteredHeaderLogoAndShopName(ctx, W, topY, shopName, shopLogoImg, maxLogoW, maxLogoH, 68, sc, sx, sy, "#F5E4C8", "#D4916A");
+  const maxLogoW = 480 * sx, maxLogoH = 280 * sy;
+  drawCenteredHeaderLogoAndShopName(ctx, W, topY, shopName, shopLogoImg, maxLogoW, maxLogoH, 64, sc, sx, sy, (c, cxPos) => {
+    const nameGrad = c.createLinearGradient(cxPos - 180 * sx, 0, cxPos + 180 * sx, 0);
+    nameGrad.addColorStop(0, "#FFE566");
+    nameGrad.addColorStop(0.5, "#FFF6D4");
+    nameGrad.addColorStop(1, "#D4AF37");
+    return nameGrad;
+  }, "#FDE68A");
 
-  // --- SIDE-BY-SIDE SCALLOPED CREST CARDS & RATES HEADER ---
-  const cardW = 325 * sx, cardH = 285 * sy, cardY = 1240 * sy;
-  const leftX = cx - cardW - 18 * sx;
-  const rightX = cx + 18 * sx;
+  // --- FLOATING DATE TAB ("01 - December - 2026") ---
+  const dateTabW = 420 * sx;
+  const dateTabH = 48 * sy;
+  const dateTabX = cx - dateTabW / 2;
+  const dateTabY = 1222 * sy;
 
-  // RATES HEADER LINE
-  const headerY = 1200 * sy;
   ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14 * sc;
-  ctx.textAlign = "left"; ctx.fillStyle = "#FFFFFF"; ctx.font = `bold ${Math.round(40 * sc)}px Georgia, "Playfair Display", serif`;
-  ctx.fillText("TODAY'S GOLD RATE", leftX, headerY);
-  ctx.textAlign = "right"; ctx.fillStyle = "#F5E4C8"; ctx.font = `bold ${Math.round(34 * sc)}px "Outfit", "Inter", sans-serif`;
-  ctx.fillText(dateStr, rightX + cardW, headerY);
-  ctx.restore();
-
-  // SIDE-BY-SIDE CARDS
-  renderScallopedCrestCard(ctx, leftX, cardY, cardW, cardH, "Gold Rate", "1GM  22K", rates.gold1gStr, sc, sx, sy, "gold");
-  renderScallopedCrestCard(ctx, rightX, cardY, cardW, cardH, "Silver Rate", "1GM", rates.silver1gStr, sc, sx, sy, "silver");
-
-  // FOOTER SECTION (PHONE ON TOP, FULL SIZE ADDRESS, SMALL 916 HALLMARK BELOW IN CORNER)
-  const fY = 1575 * sy;
-  ctx.fillStyle = "#0F0703";
-  ctx.fillRect(0, fY, W, H - fY);
-
-  ctx.strokeStyle = "rgba(212, 145, 106, 0.45)";
-  ctx.lineWidth = 1.6 * sc;
+  ctx.fillStyle = "rgba(18, 40, 32, 0.92)";
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.45)";
+  ctx.lineWidth = 1.4 * sc;
   ctx.beginPath();
-  ctx.moveTo(60 * sx, fY);
-  ctx.lineTo(W - 60 * sx, fY);
+  roundRect(ctx, dateTabX, dateTabY, dateTabW, dateTabH, 10 * sc);
+  ctx.fill();
   ctx.stroke();
 
-  const footerLeftX = 70 * sx;
-
-  // 1. TOP LINE: Phone
-  const phoneY = fY + 54 * sy;
-  drawVectorIconBadge(ctx, footerLeftX, phoneY, 28 * sc, "phone", sc, "#F5E4C8");
-
-  ctx.save();
-  ctx.textAlign = "left";
-  ctx.shadowColor = "rgba(245, 228, 200, 0.6)";
-  ctx.shadowBlur = 10 * sc;
-  ctx.fillStyle = "#F5E4C8";
-  ctx.font = `bold ${Math.round(68 * sc)}px "Inter", "Outfit", "Segoe UI", sans-serif`;
-  ctx.fillText(phone, footerLeftX + 54 * sx, phoneY + 20 * sy);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = `500 ${Math.round(26 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(formattedFullDate, cx, dateTabY + dateTabH / 2 + 1);
   ctx.restore();
 
-  // 2. MIDDLE LINE: Address covering full width, increased size
-  const pinY = fY + 128 * sy;
-  drawVectorIconBadge(ctx, footerLeftX, pinY + 8 * sy, 24 * sc, "pin", sc, "#D4916A");
-
-  const addressStartX = footerLeftX + 54 * sx;
-  const addressMaxW = W - addressStartX - 70 * sx;
+  // --- FLOATING 3-COLUMN GLASS RATE BOX ---
+  const boxX = 88 * sx;
+  const boxY = 1282 * sy;
+  const boxW = W - 176 * sx;
+  const boxH = 232 * sy;
 
   ctx.save();
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#F8FAFC";
-  ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
-  ctx.shadowBlur = 8 * sc;
-  drawShowroomAddress(ctx, address, addressStartX, pinY + 14 * sy, addressMaxW, sc, 2);
+  ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+  ctx.shadowBlur = 20 * sc;
+  ctx.shadowOffsetY = 8 * sc;
+  ctx.fillStyle = "rgba(14, 28, 23, 0.86)";
+  ctx.beginPath();
+  roundRect(ctx, boxX, boxY, boxW, boxH, 22 * sc);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = "rgba(243, 229, 171, 0.72)";
+  ctx.lineWidth = 1.8 * sc;
+  ctx.stroke();
   ctx.restore();
 
-  // 3. BELOW ADDRESS: Small 916 Hallmark Logo in Bottom Corner
-  const hallmarkCenterX = W - 110 * sx;
-  const hallmarkCenterY = H - 52 * sy;
-  drawRealBIS916Hallmark(ctx, hallmarkCenterX, hallmarkCenterY, sc * 0.48, "gold", hallmarkImg);
+  // Box Header: "TODAY'S GOLD RATE"
+  ctx.save();
+  ctx.textBaseline = "alphabetic";
+  const hdrY = boxY + 46 * sy;
+  ctx.font = `400 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  const p1W = ctx.measureText("TODAY'S ").width;
+  ctx.font = `800 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  const p2W = ctx.measureText("GOLD").width;
+  ctx.font = `400 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  const p3W = ctx.measureText(" RATE").width;
+  const hdrStartX = cx - (p1W + p2W + p3W) / 2;
 
-  ctx.fillStyle = roseBar;
-  ctx.fillRect(lsW, H - 6 * sy, W - lsW * 2, 6 * sy);
+  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+  ctx.textAlign = "left";
+  ctx.font = `400 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText("TODAY'S ", hdrStartX, hdrY);
+  ctx.font = `800 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText("GOLD", hdrStartX + p1W, hdrY);
+  ctx.font = `400 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.fillText(" RATE", hdrStartX + p1W + p2W, hdrY);
+  ctx.restore();
+
+  // 2 Solid Vertical Gold Dividers
+  const colW = boxW / 3;
+  [1, 2].forEach((idx) => {
+    const divX = boxX + colW * idx;
+    ctx.save();
+    ctx.strokeStyle = "rgba(212, 175, 55, 0.55)";
+    ctx.lineWidth = 1.6 * sc;
+    ctx.beginPath();
+    ctx.moveTo(divX, boxY + 72 * sy);
+    ctx.lineTo(divX, boxY + boxH - 22 * sy);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 3 Rate Columns inside Glass Box
+  const cols = [
+    { label: "1GM", badge: "22K", isBoxed: true, price: rates.gold1gStr },
+    { label: "8GM", badge: "22K", isBoxed: true, price: rates.gold8gStr },
+    { label: "1GM", badge: "SILVER", isBoxed: false, price: rates.silver1gStr },
+  ];
+
+  cols.forEach((col, i) => {
+    const colStartX = boxX + i * colW + 30 * sx;
+    const labelY = boxY + 104 * sy;
+
+    ctx.save();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = `700 ${Math.round(26 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(col.label, colStartX, labelY);
+    const lblW = ctx.measureText(col.label).width;
+    ctx.restore();
+
+    if (col.isBoxed) {
+      drawPillLabel(
+        ctx,
+        colStartX + lblW + 10 * sx,
+        labelY - 15 * sy,
+        62 * sx,
+        30 * sy,
+        5 * sc,
+        "rgba(255, 255, 255, 0.14)",
+        "rgba(212, 175, 55, 0.65)",
+        1.4 * sc,
+        col.badge,
+        "#FFFFFF",
+        `700 ${Math.round(20 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`
+      );
+    } else {
+      ctx.save();
+      ctx.fillStyle = "rgba(226, 232, 240, 0.88)";
+      ctx.font = `500 ${Math.round(24 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(col.badge, colStartX + lblW + 10 * sx, labelY);
+      ctx.restore();
+    }
+
+    drawFittedSingleLineText(
+      ctx,
+      col.price,
+      colStartX,
+      boxY + 186 * sy,
+      colW - 50 * sx,
+      52 * sc,
+      32 * sc,
+      "700",
+      '"Plus Jakarta Sans", "Inter", sans-serif',
+      "#FFFFFF",
+      "left"
+    );
+  });
+
+  // --- HORIZONTAL 3-PART FOOTER BAR ---
+  drawHorizontalThreePartFooter(ctx, W, H, 1755 * sy, phone, address, hallmarkImg, sc, sx, sy, "#090B0C");
+
   ctx.restore();
 };
 
@@ -1452,12 +1941,16 @@ const drawStatusOverlay = (ctx, canvasWidth, canvasHeight, shopName, templateId 
     drawFestivalPosterOverlay(ctx, canvasWidth, canvasHeight, shopName, shopLogoImg, shopInfo, hallmarkImg);
     return;
   }
+  if (templateId === "video_2") {
+    drawTemplate2_ModernMinimalist(ctx, canvasWidth, canvasHeight, shopName, shopLogoImg, livePrices, shopInfo, hallmarkImg, rateNote);
+    return;
+  }
   switch (Number(templateId)) {
     case 1:
       drawTemplate1_RoyalHeritage(ctx, canvasWidth, canvasHeight, shopName, shopLogoImg, livePrices, shopInfo, hallmarkImg, rateNote);
       break;
     case 2:
-      drawTemplate2_ModernMinimalist(ctx, canvasWidth, canvasHeight, shopName, shopLogoImg, livePrices, shopInfo, hallmarkImg, rateNote);
+      drawTemplate2_CircularOrbit(ctx, canvasWidth, canvasHeight, shopName, shopLogoImg, livePrices, shopInfo, hallmarkImg, rateNote);
       break;
     case 3:
       drawTemplate3_BridalEmerald(ctx, canvasWidth, canvasHeight, shopName, shopLogoImg, livePrices, shopInfo, hallmarkImg, rateNote);
@@ -1834,22 +2327,22 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
     },
     {
       id: 2,
-      label: "Midnight Navy & Diamond",
-      desc: "Deep Sapphire & PTR Gold Shield",
+      label: "Emerald Orbit Showcase",
+      desc: "Floating Rate Circles & Lower Brand",
       theme: {
-        bg: "bg-gradient-to-br from-[#06174A] via-[#0A2568] to-[#020D30] hover:from-[#0A2568] hover:to-[#06174A]",
-        border: "border-blue-400/50 hover:border-blue-100",
-        shadow: "shadow-lg shadow-blue-950/40 hover:shadow-xl hover:shadow-blue-900/60",
-        iconWrapper: "bg-blue-950/80 border border-blue-400/40 text-blue-200",
+        bg: "bg-gradient-to-br from-[#073A18] via-[#1B431E] to-[#041D0B] hover:from-[#1B431E] hover:to-[#073A18]",
+        border: "border-[#D4AF37]/60 hover:border-[#FFE680]",
+        shadow: "shadow-lg shadow-emerald-950/40 hover:shadow-xl hover:shadow-emerald-900/60",
+        iconWrapper: "bg-emerald-950/80 border border-[#D4AF37]/50 text-[#FFE680]",
         titleColor: "text-white font-serif",
-        actionColor: "text-blue-200 group-hover:text-white",
-        accentDot: "bg-blue-300",
+        actionColor: "text-[#FFE680] group-hover:text-white",
+        accentDot: "bg-[#FFE680]",
       },
     },
     {
       id: 3,
-      label: "Forest Emerald Traditional",
-      desc: "Deep Emerald & PTR Gold Shield",
+      label: "Emerald Gold Rate Banner",
+      desc: "Top Date & 3-Column Rate Strip",
       theme: {
         bg: "bg-gradient-to-br from-[#013018] via-[#024E28] to-[#000D06] hover:from-[#024E28] hover:to-[#013018]",
         border: "border-emerald-400/50 hover:border-[#D4AF37]",
@@ -1862,16 +2355,16 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
     },
     {
       id: 4,
-      label: "Champagne Rose Gold",
-      desc: "Warm Espresso & PTR Gold Shield",
+      label: "Obsidian Glass Showcase",
+      desc: "Bottom Glass Rate Card & Strip Footer",
       theme: {
-        bg: "bg-gradient-to-br from-[#2E1A0A] via-[#3D2210] to-[#1A0D05] hover:from-[#3D2210] hover:to-[#2E1A0A]",
-        border: "border-[#D4916A]/50 hover:border-amber-300",
-        shadow: "shadow-lg shadow-amber-950/40 hover:shadow-xl hover:shadow-amber-900/60",
-        iconWrapper: "bg-amber-950/80 border border-[#D4916A]/40 text-[#D4916A]",
+        bg: "bg-gradient-to-br from-[#121C18] via-[#1C2822] to-[#080D0B] hover:from-[#1C2822] hover:to-[#121C18]",
+        border: "border-[#D4AF37]/50 hover:border-amber-200",
+        shadow: "shadow-lg shadow-stone-950/50 hover:shadow-xl hover:shadow-stone-900/70",
+        iconWrapper: "bg-stone-900/90 border border-[#D4AF37]/40 text-[#FDE68A]",
         titleColor: "text-white font-serif",
-        actionColor: "text-[#D4916A] group-hover:text-white",
-        accentDot: "bg-[#D4916A]",
+        actionColor: "text-[#FDE68A] group-hover:text-white",
+        accentDot: "bg-[#FDE68A]",
       },
     },
   ];
@@ -1893,6 +2386,7 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
     },
     {
       id: 2,
+      overlayTemplateId: "video_2",
       label: "Minimalist Glass Reel",
       desc: "Frosted Glass Shield Reel",
       theme: {
@@ -2078,6 +2572,7 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
       fileName: fallbackFile,
       videoNumber: randomVideoNumber,
       templateId: vid.id,
+      overlayTemplateId: vid.overlayTemplateId || vid.id,
       shopName: shopName,
       item: vid,
     });
@@ -2109,7 +2604,8 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
     }, 5000);
   };
 
-  const handleVideoDownloadItem = async (videoNumber, label, fileName, templateId = 1) => {
+  const handleVideoDownloadItem = async (videoNumber, label, fileName, templateId = 1, overlayTemplateId = null) => {
+    const activeOverlayId = overlayTemplateId || templateId;
     setDownloadingId(`video-${videoNumber}`);
     setDownloadProgress(2);
     setSuccessInfo(null);
@@ -2210,7 +2706,7 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
       const videoLogoOverlay = activeShopLogo || null;
 
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      drawStatusOverlay(ctx, canvas.width, canvas.height, shopNameStr, templateId, videoLogoOverlay, livePrices, shopInfo, activeHallmarkLogo, rateNote);
+      drawStatusOverlay(ctx, canvas.width, canvas.height, shopNameStr, activeOverlayId, videoLogoOverlay, livePrices, shopInfo, activeHallmarkLogo, rateNote);
 
       const canvasStream = canvas.captureStream(30);
       const compositeStream = new MediaStream();
@@ -2313,7 +2809,7 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
 
         try {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          drawStatusOverlay(ctx, canvas.width, canvas.height, shopNameStr, templateId, videoLogoOverlay, livePrices, shopInfo, activeHallmarkLogo, rateNote);
+          drawStatusOverlay(ctx, canvas.width, canvas.height, shopNameStr, activeOverlayId, videoLogoOverlay, livePrices, shopInfo, activeHallmarkLogo, rateNote);
         } catch (e) {
           console.warn("Canvas overlay render frame error:", e);
         }
@@ -2641,7 +3137,7 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
                   <VideoCanvasPreview
                     videoUrl={previewData.previewUrl}
                     shopName={previewData.shopName}
-                    templateId={previewData.templateId || 1}
+                    templateId={previewData.overlayTemplateId || previewData.templateId || 1}
                     drawOverlay={drawStatusOverlay}
                     shopLogoImg={loadedShopLogo}
                     livePrices={livePrices}
@@ -2741,7 +3237,9 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
                 <p className="text-[11px] text-stone-400 font-light leading-relaxed">
                   {previewData.templateId === "festival"
                     ? "Stamped with your official showroom logo and name in the exact header location, physical showroom address, contact number, and 100% BIS Hallmarked 916 gold emblem."
-                    : "Stamped with official 100% BIS Hallmarked 916 gold emblem, scalloped gold rate shield cards (1GM & 8GM), silver capsule pill, showroom logo, contact phone number, and physical showroom address."}
+                    : previewData.type === "image" && (previewData.templateId === 2 || previewData.templateId === 3 || previewData.templateId === 4)
+                      ? "Stamped with live 1GM & 8GM 22K Gold + 1GM Silver rate display, official 100% BIS Hallmarked 916 gold emblem, showroom logo, contact phone number, and physical showroom address."
+                      : "Stamped with official 100% BIS Hallmarked 916 gold emblem, scalloped gold & silver rate shield cards, showroom logo, contact phone number, and physical showroom address."}
                 </p>
               </div>
 
@@ -2783,7 +3281,8 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
                         previewData.videoNumber,
                         previewData.title,
                         previewData.fileName,
-                        previewData.templateId
+                        previewData.templateId,
+                        previewData.overlayTemplateId
                       );
                     }}
                     disabled={downloadingId !== null}
