@@ -1418,10 +1418,9 @@ const drawTemplate2_CircularOrbit = (ctx, W, H, shopName, shopLogoImg, livePrice
   ctx.fillText(restDateStr, startDateX + (dayW + ordW) * dateScale, dateY);
   ctx.restore();
 
-  // --- 3 OVERLAPPING CIRCULAR RATE MEDALLIONS (Side circles behind center 8GM circle) ---
-  drawRateCircleMedallion(ctx, cx - 252 * sx, 540 * sy, 136 * sc, "1GM", rates.gold1gStr, "22K", sc, false);
-  drawRateCircleMedallion(ctx, cx + 252 * sx, 495 * sy, 136 * sc, "1GM", rates.silver1gStr, "SILVER", sc, false);
-  drawRateCircleMedallion(ctx, cx, 392 * sy, 200 * sc, "8GM", rates.gold8gStr, "22K", sc, true);
+  // --- 2 SIDE-BY-SIDE CIRCULAR RATE MEDALLIONS (1GM Gold & 1GM Silver) ---
+  drawRateCircleMedallion(ctx, cx - 200 * sx, 445 * sy, 172 * sc, "1GM", rates.gold1gStr, "22K", sc, true);
+  drawRateCircleMedallion(ctx, cx + 200 * sx, 445 * sy, 172 * sc, "1GM", rates.silver1gStr, "SILVER", sc, true);
 
   // --- LOWER-MIDDLE CENTERED SHOWROOM LOGO & NAME ---
   drawCenteredHeaderLogoAndShopName(ctx, W, 1280 * sy, shopName, shopLogoImg, 480 * sx, 280 * sy, 62, sc, sx, sy, (c, cxPos) => {
@@ -1546,30 +1545,27 @@ const drawTemplate3_BridalEmerald = (ctx, W, H, shopName, shopLogoImg, livePrice
   ctx.stroke();
   ctx.restore();
 
-  // Vertical Dashed Dividers
-  const colW = boxW / 3;
-  [1, 2].forEach((idx) => {
-    const divX = boxX + colW * idx;
-    ctx.save();
-    ctx.strokeStyle = "rgba(245, 230, 179, 0.85)";
-    ctx.lineWidth = 4.5 * sc;
-    ctx.setLineDash([7 * sc, 7 * sc]);
-    ctx.beginPath();
-    ctx.moveTo(divX, boxY + 18 * sy);
-    ctx.lineTo(divX, boxY + boxH - 18 * sy);
-    ctx.stroke();
-    ctx.restore();
-  });
+  // Vertical Dashed Divider (2-Column Layout)
+  const colW = boxW / 2;
+  const divX = boxX + colW;
+  ctx.save();
+  ctx.strokeStyle = "rgba(245, 230, 179, 0.85)";
+  ctx.lineWidth = 4.5 * sc;
+  ctx.setLineDash([7 * sc, 7 * sc]);
+  ctx.beginPath();
+  ctx.moveTo(divX, boxY + 18 * sy);
+  ctx.lineTo(divX, boxY + boxH - 18 * sy);
+  ctx.stroke();
+  ctx.restore();
 
-  // 3 Rate Columns
+  // 2 Rate Columns (1GM 22K Gold & 1GM Silver)
   const cols = [
-    { pill: "1GM", pillBg: "#F3D3AD", pillColor: "#1A0E03", sub: "22K", price: rates.gold1gStr, priceColor: "#FFFFFF" },
-    { pill: "8GM", pillBg: "#F3D3AD", pillColor: "#1A0E03", sub: "22K", price: rates.gold8gStr, priceColor: "#FDE047" },
+    { pill: "1GM", pillBg: "#F3D3AD", pillColor: "#1A0E03", sub: "22K", price: rates.gold1gStr, priceColor: "#FDE047" },
     { pill: "1GM", pillBg: "#E2E0EA", pillColor: "#0F172A", sub: "SILVER", price: rates.silver1gStr, priceColor: "#FFFFFF" },
   ];
 
   cols.forEach((col, i) => {
-    const colStartX = boxX + i * colW + 28 * sx;
+    const colStartX = boxX + i * colW + 48 * sx;
     const pillW = 88 * sx;
     const pillH = 38 * sy;
     const pillY = boxY + 22 * sy;
@@ -1710,10 +1706,10 @@ const drawTemplate4_SolitaireDark = (ctx, W, H, shopName, shopLogoImg, livePrice
   ctx.fillText(formattedFullDate, cx, dateTabY + dateTabH / 2 + 1);
   ctx.restore();
 
-  // --- FLOATING 3-COLUMN GLASS RATE BOX ---
-  const boxX = 88 * sx;
+  // --- FLOATING 2-COLUMN GLASS RATE BOX ---
+  const boxX = 130 * sx;
   const boxY = 1282 * sy;
-  const boxW = W - 176 * sx;
+  const boxW = W - 260 * sx;
   const boxH = 232 * sy;
 
   ctx.save();
@@ -1753,29 +1749,26 @@ const drawTemplate4_SolitaireDark = (ctx, W, H, shopName, shopLogoImg, livePrice
   ctx.fillText(" RATE", hdrStartX + p1W + p2W, hdrY);
   ctx.restore();
 
-  // 2 Solid Vertical Gold Dividers
-  const colW = boxW / 3;
-  [1, 2].forEach((idx) => {
-    const divX = boxX + colW * idx;
-    ctx.save();
-    ctx.strokeStyle = "rgba(212, 175, 55, 0.55)";
-    ctx.lineWidth = 1.6 * sc;
-    ctx.beginPath();
-    ctx.moveTo(divX, boxY + 72 * sy);
-    ctx.lineTo(divX, boxY + boxH - 22 * sy);
-    ctx.stroke();
-    ctx.restore();
-  });
+  // Solid Vertical Gold Divider (2-Column Layout)
+  const colW = boxW / 2;
+  const divX = boxX + colW;
+  ctx.save();
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.55)";
+  ctx.lineWidth = 1.6 * sc;
+  ctx.beginPath();
+  ctx.moveTo(divX, boxY + 72 * sy);
+  ctx.lineTo(divX, boxY + boxH - 22 * sy);
+  ctx.stroke();
+  ctx.restore();
 
-  // 3 Rate Columns inside Glass Box
+  // 2 Rate Columns inside Glass Box (1GM 22K Gold & 1GM Silver)
   const cols = [
     { label: "1GM", badge: "22K", isBoxed: true, price: rates.gold1gStr },
-    { label: "8GM", badge: "22K", isBoxed: true, price: rates.gold8gStr },
     { label: "1GM", badge: "SILVER", isBoxed: false, price: rates.silver1gStr },
   ];
 
   cols.forEach((col, i) => {
-    const colStartX = boxX + i * colW + 30 * sx;
+    const colStartX = boxX + i * colW + 56 * sx;
     const labelY = boxY + 104 * sy;
 
     ctx.save();
@@ -2342,7 +2335,7 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
     {
       id: 3,
       label: "Emerald Gold Rate Banner",
-      desc: "Top Date & 3-Column Rate Strip",
+      desc: "Top Date & 2-Column Rate Strip",
       theme: {
         bg: "bg-gradient-to-br from-[#013018] via-[#024E28] to-[#000D06] hover:from-[#024E28] hover:to-[#013018]",
         border: "border-emerald-400/50 hover:border-[#D4AF37]",
@@ -2918,7 +2911,7 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
             Luxury Branded Templates for Status & Reels
           </h2>
           <p className="text-stone-600 text-xs sm:text-sm font-light leading-relaxed">
-            Choose from 4 elegant image templates and 2 video reel templates stamped with live gold & silver rates (1GM & 8GM), official BIS 916 Hallmark logo, and your showroom emblem.
+            Choose from 4 elegant image templates and 2 video reel templates stamped with live 22K Gold (1GM) & Silver (1GM) rates, official BIS 916 Hallmark logo, and your showroom emblem.
           </p>
         </div>
 
@@ -3238,7 +3231,7 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
                   {previewData.templateId === "festival"
                     ? "Stamped with your official showroom logo and name in the exact header location, physical showroom address, contact number, and 100% BIS Hallmarked 916 gold emblem."
                     : previewData.type === "image" && (previewData.templateId === 2 || previewData.templateId === 3 || previewData.templateId === 4)
-                      ? "Stamped with live 1GM & 8GM 22K Gold + 1GM Silver rate display, official 100% BIS Hallmarked 916 gold emblem, showroom logo, contact phone number, and physical showroom address."
+                      ? "Stamped with live 1GM 22K Gold & 1GM Silver rate display, official 100% BIS Hallmarked 916 gold emblem, showroom logo, contact phone number, and physical showroom address."
                       : "Stamped with official 100% BIS Hallmarked 916 gold emblem, scalloped gold & silver rate shield cards, showroom logo, contact phone number, and physical showroom address."}
                 </p>
               </div>
