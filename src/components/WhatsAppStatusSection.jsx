@@ -1277,6 +1277,112 @@ const drawHorizontalThreePartFooter = (ctx, W, H, fY, phone, address, hallmarkIm
   drawWrappedFooterAddress(ctx, address, addrStartX, footerCenterY, addrMaxW, 28 * sc, 20 * sc, 3, "#F1F5F9");
 };
 
+const drawCalendarVectorIcon = (ctx, centerX, centerY, size, color = "#F5D37E") => {
+  ctx.save();
+  ctx.translate(centerX, centerY);
+  const half = size / 2;
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = Math.max(1.8, size * 0.085);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  // Outer calendar body
+  ctx.beginPath();
+  roundRect(ctx, -half, -half * 0.82, size, size * 0.92, size * 0.16);
+  ctx.stroke();
+
+  // Top header separator line
+  ctx.beginPath();
+  ctx.moveTo(-half, -half * 0.34);
+  ctx.lineTo(half, -half * 0.34);
+  ctx.stroke();
+
+  // Top binder rings
+  ctx.beginPath();
+  ctx.moveTo(-half * 0.45, -half * 1.02);
+  ctx.lineTo(-half * 0.45, -half * 0.65);
+  ctx.moveTo(half * 0.45, -half * 1.02);
+  ctx.lineTo(half * 0.45, -half * 0.65);
+  ctx.stroke();
+
+  // Date grid dots (3x2)
+  const dotR = Math.max(1.3, size * 0.068);
+  const cols = [-half * 0.48, 0, half * 0.48];
+  const rows = [half * 0.02, half * 0.44];
+  rows.forEach((ry) => {
+    cols.forEach((rx) => {
+      ctx.beginPath();
+      ctx.arc(rx, ry, dotR, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  });
+  ctx.restore();
+};
+
+const drawSolidMapPinIcon = (ctx, centerX, centerY, size, color = "#F5D37E", innerColor = "#090B0C") => {
+  ctx.save();
+  ctx.translate(centerX, centerY);
+  const r = size * 0.34;
+  const topY = -size * 0.14;
+  const tipY = size * 0.48;
+
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(0, topY, r, Math.PI * 0.82, Math.PI * 0.18, false);
+  ctx.quadraticCurveTo(r * 0.92, topY + r * 1.1, 0, tipY);
+  ctx.quadraticCurveTo(-r * 0.92, topY + r * 1.1, -r * Math.cos(Math.PI * 0.18), topY + r * Math.sin(Math.PI * 0.18));
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = innerColor;
+  ctx.beginPath();
+  ctx.arc(0, topY, r * 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+};
+
+const drawFooterDiamondFlourish = (ctx, cx, y, halfSpan, sc, color = "#D4AF37") => {
+  ctx.save();
+  const ds = 10 * sc;
+
+  // Center open diamond
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2 * sc;
+  ctx.beginPath();
+  ctx.moveTo(cx, y - ds);
+  ctx.lineTo(cx + ds, y);
+  ctx.lineTo(cx, y + ds);
+  ctx.lineTo(cx - ds, y);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Symmetrical curved gold filigree wings fading outward
+  [-1, 1].forEach((dir) => {
+    const startX = cx + dir * (ds + 10 * sc);
+    const endX = cx + dir * halfSpan;
+    const grad = ctx.createLinearGradient(startX, y, endX, y);
+    grad.addColorStop(0, "rgba(245, 211, 126, 0.9)");
+    grad.addColorStop(0.55, "rgba(212, 175, 55, 0.65)");
+    grad.addColorStop(1, "rgba(212, 175, 55, 0)");
+
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2 * sc;
+    ctx.beginPath();
+    ctx.moveTo(startX, y);
+    ctx.bezierCurveTo(
+      cx + dir * (ds + halfSpan * 0.25),
+      y - 10 * sc,
+      cx + dir * (halfSpan * 0.65),
+      y + 7 * sc,
+      endX,
+      y - 1 * sc
+    );
+    ctx.stroke();
+  });
+  ctx.restore();
+};
+
 const getDayOrdinalSuffix = (day) => {
   if (day >= 11 && day <= 13) return "th";
   switch (day % 10) {
@@ -1438,7 +1544,7 @@ const drawTemplate2_CircularOrbit = (ctx, W, H, shopName, shopLogoImg, livePrice
 };
 
 // ==============================
-// TEMPLATE 3: Emerald Gold Rate Banner (Top Date & 3-Column Dashed Rate Strip)
+// TEMPLATE 3: Emerald Gold Rate Banner (Bottom Date & 2-Column Dashed Rate Strip)
 // ==============================
 const drawTemplate3_BridalEmerald = (ctx, W, H, shopName, shopLogoImg, livePrices, shopInfo, hallmarkImg = null, rateNote = "") => {
   ctx.save();
@@ -1451,19 +1557,20 @@ const drawTemplate3_BridalEmerald = (ctx, W, H, shopName, shopLogoImg, livePrice
   const { phone, address } = getTenantFooterDetails(shopInfo);
 
   // Subtle top & bottom readability scrims so the middle background image stays vivid
-  const topScrim = ctx.createLinearGradient(0, 0, 0, 520 * sy);
+  const topScrim = ctx.createLinearGradient(0, 0, 0, 420 * sy);
   topScrim.addColorStop(0, "rgba(1, 24, 16, 0.62)");
   topScrim.addColorStop(0.65, "rgba(1, 24, 16, 0.25)");
   topScrim.addColorStop(1, "rgba(1, 24, 16, 0)");
   ctx.fillStyle = topScrim;
-  ctx.fillRect(0, 0, W, 520 * sy);
+  ctx.fillRect(0, 0, W, 420 * sy);
 
-  const bottomScrim = ctx.createLinearGradient(0, 1520 * sy, 0, H);
+  const bottomScrim = ctx.createLinearGradient(0, 1260 * sy, 0, H);
   bottomScrim.addColorStop(0, "rgba(1, 18, 12, 0)");
-  bottomScrim.addColorStop(0.45, "rgba(1, 18, 12, 0.68)");
+  bottomScrim.addColorStop(0.35, "rgba(1, 18, 12, 0.52)");
+  bottomScrim.addColorStop(0.7, "rgba(1, 18, 12, 0.78)");
   bottomScrim.addColorStop(1, "rgba(1, 14, 10, 0.92)");
   ctx.fillStyle = bottomScrim;
-  ctx.fillRect(0, 1520 * sy, W, H - 1520 * sy);
+  ctx.fillRect(0, 1260 * sy, W, H - 1260 * sy);
 
   // --- TOP HEADER LOGO & SHOP NAME ---
   const topY = 25 * sy;
@@ -1476,8 +1583,8 @@ const drawTemplate3_BridalEmerald = (ctx, W, H, shopName, shopLogoImg, livePrice
     return nameGrad;
   }, "#FFE566");
 
-  // --- DATE & "Today's GOLD RATE" ROW ---
-  const rowBaseY = 532 * sy;
+  // --- DATE & "Today's GOLD RATE" ROW (Positioned below showcase, above footer) ---
+  const rowBaseY = 1460 * sy;
   const leftMargin = 62 * sx;
   const rightMargin = W - 62 * sx;
 
@@ -1515,9 +1622,9 @@ const drawTemplate3_BridalEmerald = (ctx, W, H, shopName, shopLogoImg, livePrice
   ctx.fillText(" RATE", titleBlockStartX + goldWordW, rowBaseY - 4 * sy);
   ctx.restore();
 
-  // --- 3-COLUMN GOLD-BORDERED RATE BAR ---
+  // --- 2-COLUMN GOLD-BORDERED RATE BAR ---
   const boxX = 60 * sx;
-  const boxY = 568 * sy;
+  const boxY = 1496 * sy;
   const boxW = W - 120 * sx;
   const boxH = 166 * sy;
 
@@ -1643,9 +1750,9 @@ const drawTemplate3_BridalEmerald = (ctx, W, H, shopName, shopLogoImg, livePrice
 };
 
 // ==============================
-// TEMPLATE 4: Obsidian Glass Showcase (Bottom Floating Date + 3-Col Rate Box + Strip Footer)
+// TEMPLATE 4: Obsidian Glass Showcase (Bottom Pill Date + Centered 2-Col Rate Box + 2-Part Footer)
 // ==============================
-const drawTemplate4_SolitaireDark = (ctx, W, H, shopName, shopLogoImg, livePrices, shopInfo, hallmarkImg = null, rateNote = "") => {
+const drawTemplate4_SolitaireDark = (ctx, W, H, shopName, shopLogoImg, livePrices, shopInfo, _hallmarkImg = null, _rateNote = "") => {
   ctx.save();
   const sx = W / 1080, sy = H / 1920, sc = Math.min(sx, sy);
   const cx = W / 2;
@@ -1666,12 +1773,12 @@ const drawTemplate4_SolitaireDark = (ctx, W, H, shopName, shopLogoImg, livePrice
   ctx.fillRect(0, 0, W, 420 * sy);
 
   // Lower readability scrim above footer
-  const midBottomScrim = ctx.createLinearGradient(0, 1180 * sy, 0, 1755 * sy);
+  const midBottomScrim = ctx.createLinearGradient(0, 1280 * sy, 0, 1738 * sy);
   midBottomScrim.addColorStop(0, "rgba(5, 10, 9, 0)");
-  midBottomScrim.addColorStop(0.55, "rgba(5, 10, 9, 0.42)");
-  midBottomScrim.addColorStop(1, "rgba(5, 10, 9, 0.78)");
+  midBottomScrim.addColorStop(0.5, "rgba(5, 10, 9, 0.45)");
+  midBottomScrim.addColorStop(1, "rgba(5, 10, 9, 0.80)");
   ctx.fillStyle = midBottomScrim;
-  ctx.fillRect(0, 1180 * sy, W, 575 * sy);
+  ctx.fillRect(0, 1280 * sy, W, 458 * sy);
 
   // --- TOP HEADER LOGO & SHOP NAME ---
   const topY = 25 * sy;
@@ -1684,144 +1791,279 @@ const drawTemplate4_SolitaireDark = (ctx, W, H, shopName, shopLogoImg, livePrice
     return nameGrad;
   }, "#FDE68A");
 
-  // --- FLOATING DATE TAB ("01 - December - 2026") ---
-  const dateTabW = 420 * sx;
-  const dateTabH = 48 * sy;
+  // --- FLOATING DATE PILL WITH CALENDAR ICON & FLANKING GOLD LINES ---
+  const dateTabW = 500 * sx;
+  const dateTabH = 54 * sy;
   const dateTabX = cx - dateTabW / 2;
-  const dateTabY = 1222 * sy;
+  const dateTabY = 1386 * sy;
+  const dateMidY = dateTabY + dateTabH / 2;
 
+  // Flanking fading gold lines extending from pill sides
   ctx.save();
-  ctx.fillStyle = "rgba(18, 40, 32, 0.92)";
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.45)";
-  ctx.lineWidth = 1.4 * sc;
+  const leftPillLine = ctx.createLinearGradient(96 * sx, dateMidY, dateTabX - 4 * sx, dateMidY);
+  leftPillLine.addColorStop(0, "rgba(212, 175, 55, 0)");
+  leftPillLine.addColorStop(1, "rgba(245, 224, 155, 0.85)");
+  ctx.strokeStyle = leftPillLine;
+  ctx.lineWidth = 2 * sc;
   ctx.beginPath();
-  roundRect(ctx, dateTabX, dateTabY, dateTabW, dateTabH, 10 * sc);
-  ctx.fill();
+  ctx.moveTo(96 * sx, dateMidY);
+  ctx.lineTo(dateTabX - 4 * sx, dateMidY);
   ctx.stroke();
 
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = `500 ${Math.round(26 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(formattedFullDate, cx, dateTabY + dateTabH / 2 + 1);
-  ctx.restore();
-
-  // --- FLOATING 2-COLUMN GLASS RATE BOX ---
-  const boxX = 130 * sx;
-  const boxY = 1282 * sy;
-  const boxW = W - 260 * sx;
-  const boxH = 232 * sy;
-
-  ctx.save();
-  ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
-  ctx.shadowBlur = 20 * sc;
-  ctx.shadowOffsetY = 8 * sc;
-  ctx.fillStyle = "rgba(14, 28, 23, 0.86)";
+  const rightPillLine = ctx.createLinearGradient(dateTabX + dateTabW + 4 * sx, dateMidY, W - 96 * sx, dateMidY);
+  rightPillLine.addColorStop(0, "rgba(245, 224, 155, 0.85)");
+  rightPillLine.addColorStop(1, "rgba(212, 175, 55, 0)");
+  ctx.strokeStyle = rightPillLine;
   ctx.beginPath();
-  roundRect(ctx, boxX, boxY, boxW, boxH, 22 * sc);
+  ctx.moveTo(dateTabX + dateTabW + 4 * sx, dateMidY);
+  ctx.lineTo(W - 96 * sx, dateMidY);
+  ctx.stroke();
+
+  // Capsule pill container
+  ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+  ctx.shadowBlur = 14 * sc;
+  ctx.fillStyle = "rgba(12, 22, 18, 0.88)";
+  ctx.beginPath();
+  roundRect(ctx, dateTabX, dateTabY, dateTabW, dateTabH, dateTabH / 2);
   ctx.fill();
   ctx.shadowBlur = 0;
 
-  ctx.strokeStyle = "rgba(243, 229, 171, 0.72)";
+  const pillBorderGrad = ctx.createLinearGradient(dateTabX, dateTabY, dateTabX + dateTabW, dateTabY);
+  pillBorderGrad.addColorStop(0, "rgba(212, 175, 55, 0.7)");
+  pillBorderGrad.addColorStop(0.5, "#F5E6B3");
+  pillBorderGrad.addColorStop(1, "rgba(212, 175, 55, 0.7)");
+  ctx.strokeStyle = pillBorderGrad;
   ctx.lineWidth = 1.8 * sc;
+  ctx.stroke();
+
+  // Calendar icon + Date text centered inside pill
+  const calSize = 30 * sc;
+  const calGap = 20 * sx;
+  ctx.font = `500 ${Math.round(28 * sc)}px Georgia, "Playfair Display", serif`;
+  const dateTextW = ctx.measureText(formattedFullDate).width;
+  const totalContentW = calSize + calGap + dateTextW;
+  const contentStartX = cx - totalContentW / 2;
+
+  drawCalendarVectorIcon(ctx, contentStartX + calSize / 2, dateMidY, calSize, "#F5D37E");
+
+  ctx.fillStyle = "#F8FAFC";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(formattedFullDate, contentStartX + calSize + calGap, dateMidY + 1);
+  ctx.restore();
+
+  // --- FLOATING 2-COLUMN GLASS RATE BOX ---
+  const boxX = 92 * sx;
+  const boxY = 1460 * sy;
+  const boxW = W - 184 * sx;
+  const boxH = 238 * sy;
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+  ctx.shadowBlur = 22 * sc;
+  ctx.shadowOffsetY = 8 * sc;
+  const boxBg = ctx.createLinearGradient(boxX, boxY, boxX, boxY + boxH);
+  boxBg.addColorStop(0, "rgba(16, 28, 23, 0.82)");
+  boxBg.addColorStop(1, "rgba(8, 15, 12, 0.90)");
+  ctx.fillStyle = boxBg;
+  ctx.beginPath();
+  roundRect(ctx, boxX, boxY, boxW, boxH, 26 * sc);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  const boxBorderGrad = ctx.createLinearGradient(boxX, boxY, boxX + boxW, boxY + boxH);
+  boxBorderGrad.addColorStop(0, "#FFF3C4");
+  boxBorderGrad.addColorStop(0.35, "#D4AF37");
+  boxBorderGrad.addColorStop(0.7, "#F5E6B3");
+  boxBorderGrad.addColorStop(1, "#B58926");
+  ctx.strokeStyle = boxBorderGrad;
+  ctx.lineWidth = 2.4 * sc;
   ctx.stroke();
   ctx.restore();
 
-  // Box Header: "TODAY'S GOLD RATE"
+  // Box Header: Flanking Gold Lines + "TODAY'S GOLD RATE"
   ctx.save();
-  ctx.textBaseline = "alphabetic";
   const hdrY = boxY + 46 * sy;
-  ctx.font = `400 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
-  const p1W = ctx.measureText("TODAY'S ").width;
-  ctx.font = `800 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
-  const p2W = ctx.measureText("GOLD").width;
-  ctx.font = `400 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
-  const p3W = ctx.measureText(" RATE").width;
-  const hdrStartX = cx - (p1W + p2W + p3W) / 2;
+  ctx.font = `600 ${Math.round(28 * sc)}px Georgia, "Playfair Display", serif`;
+  const hdrText = "TODAY'S GOLD RATE";
+  const hdrW = ctx.measureText(hdrText).width;
+  const hdrLineY = hdrY - 9 * sy;
 
-  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
-  ctx.textAlign = "left";
-  ctx.font = `400 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
-  ctx.fillText("TODAY'S ", hdrStartX, hdrY);
-  ctx.font = `800 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
-  ctx.fillText("GOLD", hdrStartX + p1W, hdrY);
-  ctx.font = `400 ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
-  ctx.fillText(" RATE", hdrStartX + p1W + p2W, hdrY);
+  const leftHdrLine = ctx.createLinearGradient(boxX + 44 * sx, hdrLineY, cx - hdrW / 2 - 22 * sx, hdrLineY);
+  leftHdrLine.addColorStop(0, "rgba(212, 175, 55, 0)");
+  leftHdrLine.addColorStop(1, "rgba(245, 224, 155, 0.8)");
+  ctx.strokeStyle = leftHdrLine;
+  ctx.lineWidth = 1.6 * sc;
+  ctx.beginPath();
+  ctx.moveTo(boxX + 44 * sx, hdrLineY);
+  ctx.lineTo(cx - hdrW / 2 - 22 * sx, hdrLineY);
+  ctx.stroke();
+
+  const rightHdrLine = ctx.createLinearGradient(cx + hdrW / 2 + 22 * sx, hdrLineY, boxX + boxW - 44 * sx, hdrLineY);
+  rightHdrLine.addColorStop(0, "rgba(245, 224, 155, 0.8)");
+  rightHdrLine.addColorStop(1, "rgba(212, 175, 55, 0)");
+  ctx.strokeStyle = rightHdrLine;
+  ctx.beginPath();
+  ctx.moveTo(cx + hdrW / 2 + 22 * sx, hdrLineY);
+  ctx.lineTo(boxX + boxW - 44 * sx, hdrLineY);
+  ctx.stroke();
+
+  ctx.fillStyle = "#F8F1DC";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(hdrText, cx, hdrY);
   ctx.restore();
 
   // Solid Vertical Gold Divider (2-Column Layout)
   const colW = boxW / 2;
   const divX = boxX + colW;
   ctx.save();
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.55)";
-  ctx.lineWidth = 1.6 * sc;
+  const divGrad = ctx.createLinearGradient(divX, boxY + 74 * sy, divX, boxY + boxH - 24 * sy);
+  divGrad.addColorStop(0, "rgba(212, 175, 55, 0.2)");
+  divGrad.addColorStop(0.5, "rgba(245, 224, 155, 0.82)");
+  divGrad.addColorStop(1, "rgba(212, 175, 55, 0.2)");
+  ctx.strokeStyle = divGrad;
+  ctx.lineWidth = 2 * sc;
   ctx.beginPath();
-  ctx.moveTo(divX, boxY + 72 * sy);
-  ctx.lineTo(divX, boxY + boxH - 22 * sy);
+  ctx.moveTo(divX, boxY + 74 * sy);
+  ctx.lineTo(divX, boxY + boxH - 24 * sy);
   ctx.stroke();
   ctx.restore();
 
-  // 2 Rate Columns inside Glass Box (1GM 22K Gold & 1GM Silver)
-  const cols = [
-    { label: "1GM", badge: "22K", isBoxed: true, price: rates.gold1gStr },
-    { label: "1GM", badge: "SILVER", isBoxed: false, price: rates.silver1gStr },
-  ];
+  // 2 Centered Rate Columns inside Glass Box (1GM 22K Gold & 1GM Silver)
+  const leftColCx = boxX + colW / 2;
+  const rightColCx = boxX + colW + colW / 2;
+  const labelY = boxY + 106 * sy;
 
-  cols.forEach((col, i) => {
-    const colStartX = boxX + i * colW + 56 * sx;
-    const labelY = boxY + 104 * sy;
+  // Left Column Header: Centered "1GM" + "22K" Gold Pill
+  ctx.save();
+  ctx.font = `700 ${Math.round(27 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  const gmLabelW = ctx.measureText("1GM").width;
+  const pillW = 68 * sx;
+  const pillH = 32 * sy;
+  const pillGap = 12 * sx;
+  const leftHeaderStartX = leftColCx - (gmLabelW + pillGap + pillW) / 2;
 
-    ctx.save();
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = `700 ${Math.round(26 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText(col.label, colStartX, labelY);
-    const lblW = ctx.measureText(col.label).width;
-    ctx.restore();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("1GM", leftHeaderStartX, labelY);
 
-    if (col.isBoxed) {
-      drawPillLabel(
-        ctx,
-        colStartX + lblW + 10 * sx,
-        labelY - 15 * sy,
-        62 * sx,
-        30 * sy,
-        5 * sc,
-        "rgba(255, 255, 255, 0.14)",
-        "rgba(212, 175, 55, 0.65)",
-        1.4 * sc,
-        col.badge,
-        "#FFFFFF",
-        `700 ${Math.round(20 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`
-      );
-    } else {
-      ctx.save();
-      ctx.fillStyle = "rgba(226, 232, 240, 0.88)";
-      ctx.font = `500 ${Math.round(24 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText(col.badge, colStartX + lblW + 10 * sx, labelY);
-      ctx.restore();
-    }
+  const pillGrad = ctx.createLinearGradient(leftHeaderStartX + gmLabelW + pillGap, labelY - pillH / 2, leftHeaderStartX + gmLabelW + pillGap, labelY + pillH / 2);
+  pillGrad.addColorStop(0, "#9E7628");
+  pillGrad.addColorStop(1, "#5C4012");
+  drawPillLabel(
+    ctx,
+    leftHeaderStartX + gmLabelW + pillGap,
+    labelY - pillH / 2,
+    pillW,
+    pillH,
+    8 * sc,
+    pillGrad,
+    "rgba(245, 211, 126, 0.75)",
+    1.5 * sc,
+    "22K",
+    "#FFF8E1",
+    `700 ${Math.round(20 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`
+  );
+  ctx.restore();
 
-    drawFittedSingleLineText(
-      ctx,
-      col.price,
-      colStartX,
-      boxY + 186 * sy,
-      colW - 50 * sx,
-      52 * sc,
-      32 * sc,
-      "700",
-      '"Plus Jakarta Sans", "Inter", sans-serif',
-      "#FFFFFF",
-      "left"
-    );
-  });
+  // Left Column Price (Centered)
+  drawFittedSingleLineText(
+    ctx,
+    rates.gold1gStr,
+    leftColCx,
+    boxY + 190 * sy,
+    colW - 48 * sx,
+    62 * sc,
+    36 * sc,
+    "800",
+    '"Plus Jakarta Sans", "Inter", sans-serif',
+    "#FFFFFF",
+    "center"
+  );
 
-  // --- HORIZONTAL 3-PART FOOTER BAR ---
-  drawHorizontalThreePartFooter(ctx, W, H, 1755 * sy, phone, address, hallmarkImg, sc, sx, sy, "#090B0C");
+  // Right Column Header: Centered "1GM SILVER"
+  ctx.save();
+  ctx.fillStyle = "rgba(248, 250, 252, 0.94)";
+  ctx.font = `600 ${Math.round(27 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("1GM SILVER", rightColCx, labelY);
+  ctx.restore();
+
+  // Right Column Price (Centered)
+  drawFittedSingleLineText(
+    ctx,
+    rates.silver1gStr,
+    rightColCx,
+    boxY + 190 * sy,
+    colW - 48 * sx,
+    62 * sc,
+    36 * sc,
+    "800",
+    '"Plus Jakarta Sans", "Inter", sans-serif',
+    "#FFFFFF",
+    "center"
+  );
+
+  // --- OBSIDIAN 2-PART FOOTER BAR (Phone Left | Divider | Pin + Address Right + Bottom Flourish) ---
+  const fY = 1738 * sy;
+  const footerH = H - fY;
+  const rowCenterY = fY + 70 * sy;
+
+  ctx.fillStyle = "#090B0C";
+  ctx.fillRect(0, fY, W, footerH);
+
+  const footerTopGrad = ctx.createLinearGradient(0, fY, W, fY);
+  footerTopGrad.addColorStop(0, "rgba(212, 175, 55, 0.15)");
+  footerTopGrad.addColorStop(0.5, "#F5D37E");
+  footerTopGrad.addColorStop(1, "rgba(212, 175, 55, 0.15)");
+  ctx.strokeStyle = footerTopGrad;
+  ctx.lineWidth = 2 * sc;
+  ctx.beginPath();
+  ctx.moveTo(0, fY);
+  ctx.lineTo(W, fY);
+  ctx.stroke();
+
+  // Left: Large Gold Phone Icon + White Phone Number
+  const phoneIconRadius = 34 * sc;
+  const phoneIconX = 86 * sx;
+  drawVectorIconBadge(ctx, phoneIconX, rowCenterY, phoneIconRadius, "phone", sc * 1.25, "#F5D37E");
+
+  drawFittedSingleLineText(
+    ctx,
+    phone,
+    phoneIconX + phoneIconRadius + 20 * sx,
+    rowCenterY + 14 * sy,
+    354 * sx,
+    42 * sc,
+    26 * sc,
+    "700",
+    '"Inter", "Plus Jakarta Sans", sans-serif',
+    "#FFFFFF",
+    "left"
+  );
+
+  // Center Vertical Divider
+  ctx.save();
+  ctx.strokeStyle = "rgba(212, 175, 55, 0.65)";
+  ctx.lineWidth = 2.2 * sc;
+  ctx.beginPath();
+  ctx.moveTo(516 * sx, rowCenterY - 40 * sy);
+  ctx.lineTo(516 * sx, rowCenterY + 40 * sy);
+  ctx.stroke();
+  ctx.restore();
+
+  // Right: Gold Map Pin + Wrapped Address
+  drawSolidMapPinIcon(ctx, 560 * sx, rowCenterY - 2 * sy, 34 * sc, "#F5D37E", "#090B0C");
+
+  const addrStartX = 594 * sx;
+  const addrMaxW = W - addrStartX - 42 * sx;
+  drawWrappedFooterAddress(ctx, address, addrStartX, rowCenterY, addrMaxW, 27 * sc, 19 * sc, 3, "#F1F5F9");
+
+  // Bottom Ornamental Diamond Flourish
+  drawFooterDiamondFlourish(ctx, cx, H - 28 * sy, 190 * sx, sc, "#D4AF37");
 
   ctx.restore();
 };
@@ -2335,7 +2577,7 @@ function WhatsAppStatusSectionInner({ shopInfo }) {
     {
       id: 3,
       label: "Emerald Gold Rate Banner",
-      desc: "Top Date & 2-Column Rate Strip",
+      desc: "Bottom Date & 2-Column Rate Strip",
       theme: {
         bg: "bg-gradient-to-br from-[#013018] via-[#024E28] to-[#000D06] hover:from-[#024E28] hover:to-[#013018]",
         border: "border-emerald-400/50 hover:border-[#D4AF37]",
