@@ -1169,7 +1169,8 @@ const drawTemplate1_RoyalHeritage = (ctx, W, H, shopName, shopLogoImg, livePrice
   renderScallopedCrestCard(ctx, leftX, cardY, cardW, cardH, "Gold Rate", "(1GM - 22K)", rates.gold1gStr, sc, sx, sy, "gold", true);
   renderScallopedCrestCard(ctx, rightX, cardY, cardW, cardH, "Silver Rate", "(1GM)", rates.silver1gStr, sc, sx, sy, "silver", true);
 
-  // --- CENTERED PHONE CAPSULE PILL ---
+  // --- LEFT-ALIGNED PHONE CAPSULE PILL ---
+  const leftAnchorX = 72 * sx;
   const phonePillH = 104 * sy;
   const phonePillY = 1564 * sy;
   const phonePillMidY = phonePillY + phonePillH / 2;
@@ -1177,8 +1178,8 @@ const drawTemplate1_RoyalHeritage = (ctx, W, H, shopName, shopLogoImg, livePrice
   ctx.save();
   ctx.font = `bold ${Math.round(58 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
   const phoneTextW = ctx.measureText(phone).width;
-  const phonePillW = Math.min(W - 96 * sx, Math.max(640 * sx, phoneTextW + 200 * sx));
-  const phonePillX = cx - phonePillW / 2;
+  const phonePillW = Math.min(W - leftAnchorX * 2, Math.max(600 * sx, phoneTextW + 190 * sx));
+  const phonePillX = leftAnchorX;
 
   ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
   ctx.shadowBlur = 18 * sc;
@@ -1203,14 +1204,15 @@ const drawTemplate1_RoyalHeritage = (ctx, W, H, shopName, shopLogoImg, livePrice
 
   // Phone Icon Badge inside Left of Pill
   const phoneIconR = 34 * sc;
-  const phoneIconX = phonePillX + 56 * sx;
+  const phoneIconX = phonePillX + 54 * sx;
+  const phoneTextX = phoneIconX + phoneIconR + 24 * sx;
   drawVectorIconBadge(ctx, phoneIconX, phonePillMidY, phoneIconR, "phone", sc * 1.2, "#F5D37E");
 
   // Phone Number inside Pill
   drawFittedSingleLineText(
     ctx,
     phone,
-    phoneIconX + phoneIconR + 24 * sx,
+    phoneTextX,
     phonePillMidY + 20 * sy,
     phonePillW - (phoneIconR * 2 + 110 * sx),
     58 * sc,
@@ -1222,69 +1224,15 @@ const drawTemplate1_RoyalHeritage = (ctx, W, H, shopName, shopLogoImg, livePrice
   );
   ctx.restore();
 
-  // --- CENTERED ADDRESS ROW BELOW PHONE PILL ---
+  // --- LEFT-ALIGNED ADDRESS ROW BELOW PHONE PILL (Aligned to Phone Icon & Text) ---
   const addrRowCenterY = 1744 * sy;
   const pinR = 32 * sc;
-  const pinGap = 24 * sx;
-  const maxAddrRowW = Math.min(W - 140 * sx, Math.max(phonePillW - 44 * sx, 680 * sx));
-  const addressMaxW = maxAddrRowW - (pinR * 2 + pinGap);
+  const pinX = phoneIconX;
+  const addressStartX = phoneTextX;
+  const addressMaxW = W - addressStartX - leftAnchorX;
 
-  const cleanAddr = String(address || "").replace(/[\r\n]+/g, ", ").replace(/\s+/g, " ").trim();
-  if (cleanAddr) {
-    ctx.save();
-    const addrWords = cleanAddr.split(" ").filter(Boolean);
-    const wrapAddrLines = (size) => {
-      ctx.font = `500 ${size}px "Inter", "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-      const res = [];
-      let cur = "";
-      for (let i = 0; i < addrWords.length; i++) {
-        const w = addrWords[i];
-        const test = cur ? `${cur} ${w}` : w;
-        if (ctx.measureText(test).width <= addressMaxW) {
-          cur = test;
-        } else {
-          if (cur) res.push(cur);
-          cur = w;
-        }
-      }
-      if (cur) res.push(cur);
-      return res;
-    };
-
-    let addrFontSize = Math.round(34 * sc);
-    let addrLines = wrapAddrLines(addrFontSize);
-    while (addrLines.length > 2 && addrFontSize > Math.round(22 * sc)) {
-      addrFontSize -= 2;
-      addrLines = wrapAddrLines(addrFontSize);
-    }
-    if (addrLines.length > 2) addrLines = addrLines.slice(0, 2);
-
-    ctx.font = `500 ${addrFontSize}px "Inter", "Plus Jakarta Sans", "Segoe UI", sans-serif`;
-    let maxLineW = 0;
-    addrLines.forEach((line) => {
-      const lw = ctx.measureText(line).width;
-      if (lw > maxLineW) maxLineW = lw;
-    });
-
-    const totalAddrRowW = pinR * 2 + pinGap + maxLineW;
-    const rowStartX = cx - totalAddrRowW / 2;
-    const pinX = rowStartX + pinR;
-    const addressStartX = rowStartX + pinR * 2 + pinGap;
-
-    drawVectorIconBadge(ctx, pinX, addrRowCenterY - 2 * sy, pinR, "pin", sc * 1.15, "#F5D37E");
-
-    ctx.fillStyle = "#FFF8E7";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
-    ctx.shadowBlur = 6;
-    const lineH = Math.round(addrFontSize * 1.28);
-    const firstY = addrRowCenterY - ((addrLines.length - 1) * lineH) / 2;
-    addrLines.forEach((line, idx) => {
-      ctx.fillText(line, addressStartX, firstY + idx * lineH);
-    });
-    ctx.restore();
-  }
+  drawVectorIconBadge(ctx, pinX, addrRowCenterY - 2 * sy, pinR, "pin", sc * 1.15, "#F5D37E");
+  drawWrappedFooterAddress(ctx, address, addressStartX, addrRowCenterY, addressMaxW, 35 * sc, 24 * sc, 2, "#FFF8E7");
 
   // --- BOTTOM FLORAL GOLD ORNAMENTAL DIVIDER ---
   drawRoyalBottomFloralDivider(ctx, cx, 1862 * sy, 360 * sx, sc);
