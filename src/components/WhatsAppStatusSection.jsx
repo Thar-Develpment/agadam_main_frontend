@@ -820,7 +820,7 @@ const drawScallopedCrestBadge = (ctx, x, y, w, h, sc = 1) => {
 /**
  * Draws the Scalloped Solid Gold or Silver Crest Rate Card
  */
-const renderScallopedCrestCard = (ctx, x, y, w, h, titleStr, weightStr, priceStr, sc, sx, sy, cardType = "gold") => {
+const renderScallopedCrestCard = (ctx, x, y, w, h, titleStr, weightStr, priceStr, sc, sx, sy, cardType = "gold", royalStyle = false) => {
   ctx.save();
   const cxPos = x + w / 2;
   const badgeScale = sc * (w / 390);
@@ -886,39 +886,199 @@ const renderScallopedCrestCard = (ctx, x, y, w, h, titleStr, weightStr, priceStr
   ctx.restore();
 
   // 5. TYPOGRAPHY & CONTENTS INSIDE BADGE
-  const textColor = isSilver ? "#0F172A" : "#1C0D01";
+  const textColor = isSilver ? "#0F172A" : (royalStyle ? "#3D070C" : "#1C0D01");
 
   ctx.save();
   ctx.textAlign = "center";
   ctx.fillStyle = textColor;
 
-  // Line 1: Title ("Gold Rate" / "Silver Rate")
-  ctx.font = `bold ${Math.round(35 * sc)}px Georgia, serif`;
-  ctx.fillText(titleStr, cxPos, y + 58 * sy);
+  if (royalStyle) {
+    // Line 1: Title ("Gold Rate" / "Silver Rate")
+    ctx.font = `bold ${Math.round(37 * sc)}px Georgia, "Playfair Display", serif`;
+    ctx.fillText(titleStr, cxPos, y + 58 * sy);
 
-  // Line 2: Weight & Purity ("1GM  22K" / "1GM")
-  ctx.font = `bold ${Math.round(33 * sc)}px "Outfit", "Plus Jakarta Sans", sans-serif`;
-  ctx.fillText(weightStr, cxPos, y + 102 * sy);
+    // Line 2: Weight & Purity ("(1GM - 22K)" / "(1GM)")
+    ctx.font = `bold ${Math.round(28 * sc)}px "Plus Jakarta Sans", "Outfit", sans-serif`;
+    ctx.fillText(weightStr, cxPos, y + 100 * sy);
 
-  // Line 3: Price Display ("₹ 13,710" / "₹ 245")
-  let priceFontSize = Math.round(76 * sc);
-  ctx.font = `900 ${priceFontSize}px "Plus Jakarta Sans", "Outfit", sans-serif`;
-  const maxPriceW = w - 36 * sc;
-  const priceW = ctx.measureText(priceStr).width;
-  if (priceW > maxPriceW) {
-    priceFontSize = Math.max(Math.round(52 * sc), Math.floor(priceFontSize * (maxPriceW / priceW)));
+    // Line 3: Royal Serif Price Display
+    let priceFontSize = Math.round(82 * sc);
+    ctx.font = `bold ${priceFontSize}px Georgia, "Playfair Display", serif`;
+    const maxPriceW = w - 42 * sc;
+    const priceW = ctx.measureText(priceStr).width;
+    if (priceW > maxPriceW) {
+      priceFontSize = Math.max(Math.round(52 * sc), Math.floor(priceFontSize * (maxPriceW / priceW)));
+      ctx.font = `bold ${priceFontSize}px Georgia, "Playfair Display", serif`;
+    }
+    ctx.fillText(priceStr, cxPos, y + 196 * sy);
+
+    // Line 4: Bottom Ornamental Flourish inside card
+    const ornY = y + h - 32 * sy;
+    const ornColor = isSilver ? "rgba(15, 23, 42, 0.72)" : "rgba(61, 7, 12, 0.72)";
+    ctx.strokeStyle = ornColor;
+    ctx.fillStyle = ornColor;
+    ctx.lineWidth = 1.5 * sc;
+
+    // Horizontal tapering lines
+    [-1, 1].forEach((dir) => {
+      ctx.beginPath();
+      ctx.moveTo(cxPos + dir * 24 * sx, ornY);
+      ctx.lineTo(cxPos + dir * (w * 0.34), ornY);
+      ctx.stroke();
+
+      // Small curl loop near center
+      ctx.beginPath();
+      ctx.arc(cxPos + dir * 20 * sx, ornY - 4 * sy, 4 * sc, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+
+    // Center twin small diamonds
+    [-7 * sx, 7 * sx].forEach((dx) => {
+      const ds = 4.5 * sc;
+      ctx.beginPath();
+      ctx.moveTo(cxPos + dx, ornY - ds);
+      ctx.lineTo(cxPos + dx + ds, ornY);
+      ctx.lineTo(cxPos + dx, ornY + ds);
+      ctx.lineTo(cxPos + dx - ds, ornY);
+      ctx.closePath();
+      ctx.fill();
+    });
+  } else {
+    // Line 1: Title ("Gold Rate" / "Silver Rate")
+    ctx.font = `bold ${Math.round(35 * sc)}px Georgia, serif`;
+    ctx.fillText(titleStr, cxPos, y + 58 * sy);
+
+    // Line 2: Weight & Purity ("1GM  22K" / "1GM")
+    ctx.font = `bold ${Math.round(33 * sc)}px "Outfit", "Plus Jakarta Sans", sans-serif`;
+    ctx.fillText(weightStr, cxPos, y + 102 * sy);
+
+    // Line 3: Price Display ("₹ 13,710" / "₹ 245")
+    let priceFontSize = Math.round(76 * sc);
     ctx.font = `900 ${priceFontSize}px "Plus Jakarta Sans", "Outfit", sans-serif`;
+    const maxPriceW = w - 36 * sc;
+    const priceW = ctx.measureText(priceStr).width;
+    if (priceW > maxPriceW) {
+      priceFontSize = Math.max(Math.round(52 * sc), Math.floor(priceFontSize * (maxPriceW / priceW)));
+      ctx.font = `900 ${priceFontSize}px "Plus Jakarta Sans", "Outfit", sans-serif`;
+    }
+    ctx.fillText(priceStr, cxPos, y + 202 * sy);
   }
-  ctx.fillText(priceStr, cxPos, y + 202 * sy);
 
   ctx.restore();
+  ctx.restore();
+};
+
+const drawRoyalRibbonEndBracket = (ctx, edgeX, midY, dir, sc, color = "#F5D37E") => {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.2 * sc;
+  ctx.lineCap = "round";
+
+  // Upper & lower scroll curls extending outward
+  [-1, 1].forEach((vy) => {
+    ctx.beginPath();
+    ctx.moveTo(edgeX, midY + vy * 12 * sc);
+    ctx.bezierCurveTo(
+      edgeX + dir * 24 * sc,
+      midY + vy * 24 * sc,
+      edgeX + dir * 36 * sc,
+      midY + vy * 6 * sc,
+      edgeX + dir * 20 * sc,
+      midY + vy * 4 * sc
+    );
+    ctx.stroke();
+  });
+
+  // Center outward diamond tip
+  const tipX = edgeX + dir * 38 * sc;
+  const ds = 6 * sc;
+  ctx.beginPath();
+  ctx.moveTo(tipX, midY - ds * 0.75);
+  ctx.lineTo(tipX + dir * ds * 1.4, midY);
+  ctx.lineTo(tipX, midY + ds * 0.75);
+  ctx.lineTo(tipX - dir * ds * 0.6, midY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+};
+
+const drawRoyalBottomFloralDivider = (ctx, cx, y, halfSpan, sc) => {
+  ctx.save();
+
+  // Horizontal tapering gold lines on both sides
+  [-1, 1].forEach((dir) => {
+    const startX = cx + dir * 48 * sc;
+    const endX = cx + dir * halfSpan;
+    const grad = ctx.createLinearGradient(startX, y, endX, y);
+    grad.addColorStop(0, "#FFE566");
+    grad.addColorStop(0.5, "rgba(212, 175, 55, 0.75)");
+    grad.addColorStop(1, "rgba(212, 175, 55, 0)");
+
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2.4 * sc;
+    ctx.beginPath();
+    ctx.moveTo(startX, y);
+    ctx.lineTo(endX, y);
+    ctx.stroke();
+
+    // Small flanking diamond
+    const dx = cx + dir * 36 * sc;
+    const ds = 5.5 * sc;
+    ctx.fillStyle = "#F5D37E";
+    ctx.beginPath();
+    ctx.moveTo(dx, y - ds);
+    ctx.lineTo(dx + ds, y);
+    ctx.lineTo(dx, y + ds);
+    ctx.lineTo(dx - ds, y);
+    ctx.closePath();
+    ctx.fill();
+  });
+
+  // Central 4-petal royal gold rosette
+  const petalLen = 20 * sc;
+  const petalW = 7.5 * sc;
+  const petalGrad = ctx.createRadialGradient(cx, y, 2 * sc, cx, y, petalLen);
+  petalGrad.addColorStop(0, "#FFF8DC");
+  petalGrad.addColorStop(0.55, "#F5D37E");
+  petalGrad.addColorStop(1, "#B8860B");
+
+  ctx.fillStyle = petalGrad;
+  [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach((angle) => {
+    ctx.save();
+    ctx.translate(cx, y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(petalW, -petalLen * 0.55, 0, -petalLen);
+    ctx.quadraticCurveTo(-petalW, -petalLen * 0.55, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Diagonal mini petals
+  ctx.fillStyle = "#D4AF37";
+  [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4].forEach((angle) => {
+    ctx.save();
+    ctx.translate(cx, y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(petalW * 0.6, -petalLen * 0.35, 0, -petalLen * 0.62);
+    ctx.quadraticCurveTo(-petalW * 0.6, -petalLen * 0.35, 0, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  });
+
   ctx.restore();
 };
 
 // ==============================
 // TEMPLATE 1: Royal Heritage (Maroon & Gold PTR Shield)
 // ==============================
-const drawTemplate1_RoyalHeritage = (ctx, W, H, shopName, shopLogoImg, livePrices, shopInfo, hallmarkImg = null, rateNote = "") => {
+const drawTemplate1_RoyalHeritage = (ctx, W, H, shopName, shopLogoImg, livePrices, shopInfo, _hallmarkImg = null, _rateNote = "") => {
   ctx.save();
   const sx = W / 1080, sy = H / 1920, sc = Math.min(sx, sy);
   const cx = W / 2;
@@ -935,14 +1095,22 @@ const drawTemplate1_RoyalHeritage = (ctx, W, H, shopName, shopLogoImg, livePrice
     address = `${address}, ${rawCity}`;
   }
 
-  // Base subtle dark overlay
-  ctx.fillStyle = "rgba(10, 2, 4, 0.22)";
+  // Subtle top dark overlay & smooth lower maroon readability scrim
+  ctx.fillStyle = "rgba(10, 2, 4, 0.18)";
   ctx.fillRect(0, 0, W, H);
+
+  const bottomScrim = ctx.createLinearGradient(0, 1050 * sy, 0, H);
+  bottomScrim.addColorStop(0, "rgba(20, 3, 6, 0)");
+  bottomScrim.addColorStop(0.35, "rgba(22, 3, 6, 0.52)");
+  bottomScrim.addColorStop(0.75, "rgba(16, 2, 5, 0.82)");
+  bottomScrim.addColorStop(1, "rgba(12, 1, 4, 0.95)");
+  ctx.fillStyle = bottomScrim;
+  ctx.fillRect(0, 1050 * sy, W, H - 1050 * sy);
 
   // --- TOP HEADER LOGO & SHOP NAME (NO BACKGROUND COLOR) ---
   const topY = 25 * sy;
   const maxLogoW = 560 * sx, maxLogoH = 340 * sy;
-  drawCenteredHeaderLogoAndShopName(ctx, W, topY, shopName, shopLogoImg, maxLogoW, maxLogoH, 68, sc, sx, sy, (c, cxPos, cyPos) => {
+  drawCenteredHeaderLogoAndShopName(ctx, W, topY, shopName, shopLogoImg, maxLogoW, maxLogoH, 68, sc, sx, sy, (c, cxPos) => {
     const nameGrad = c.createLinearGradient(cxPos - 180 * sx, 0, cxPos + 180 * sx, 0);
     nameGrad.addColorStop(0, "#FFE566");
     nameGrad.addColorStop(0.5, "#FFF6D4");
@@ -950,87 +1118,177 @@ const drawTemplate1_RoyalHeritage = (ctx, W, H, shopName, shopLogoImg, livePrice
     return nameGrad;
   }, "#FFE566");
 
-  // --- SIDE-BY-SIDE SCALLOPED CREST CARDS & RATES HEADER ---
-  const cardW = 325 * sx, cardH = 285 * sy, cardY = 1240 * sy;
+  // --- ORNATE HEADER RIBBON ("TODAY'S GOLD RATE - 18 DEC 2026") ---
+  const ribbonText = `TODAY'S GOLD RATE - ${dateStr}`;
+  ctx.save();
+  ctx.font = `bold ${Math.round(32 * sc)}px Georgia, "Playfair Display", serif`;
+  const ribbonTextW = ctx.measureText(ribbonText).width;
+  const ribbonW = Math.min(W - 140 * sx, Math.max(760 * sx, ribbonTextW + 120 * sx));
+  const ribbonH = 58 * sy;
+  const ribbonX = cx - ribbonW / 2;
+  const ribbonY = 1138 * sy;
+  const ribbonMidY = ribbonY + ribbonH / 2;
+
+  ctx.shadowColor = "rgba(0, 0, 0, 0.7)";
+  ctx.shadowBlur = 14 * sc;
+  const ribbonBg = ctx.createLinearGradient(ribbonX, ribbonY, ribbonX + ribbonW, ribbonY);
+  ribbonBg.addColorStop(0, "rgba(42, 8, 12, 0.90)");
+  ribbonBg.addColorStop(0.5, "rgba(64, 12, 18, 0.94)");
+  ribbonBg.addColorStop(1, "rgba(42, 8, 12, 0.90)");
+  ctx.fillStyle = ribbonBg;
+  ctx.beginPath();
+  roundRect(ctx, ribbonX, ribbonY, ribbonW, ribbonH, 10 * sc);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = "#F5D37E";
+  ctx.lineWidth = 2.4 * sc;
+  ctx.stroke();
+
+  ctx.strokeStyle = "rgba(255, 244, 200, 0.45)";
+  ctx.lineWidth = 1.2 * sc;
+  ctx.beginPath();
+  roundRect(ctx, ribbonX + 5 * sc, ribbonY + 5 * sy, ribbonW - 10 * sc, ribbonH - 10 * sy, 7 * sc);
+  ctx.stroke();
+
+  // Left & Right Gold Scrollwork Brackets on Ribbon
+  drawRoyalRibbonEndBracket(ctx, ribbonX, ribbonMidY, -1, sc, "#F5D37E");
+  drawRoyalRibbonEndBracket(ctx, ribbonX + ribbonW, ribbonMidY, 1, sc, "#F5D37E");
+
+  ctx.fillStyle = "#FFF8E7";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(ribbonText, cx, ribbonMidY + 1);
+  ctx.restore();
+
+  // --- SIDE-BY-SIDE SCALLOPED CREST CARDS ---
+  const cardW = 420 * sx, cardH = 290 * sy, cardY = 1228 * sy;
   const leftX = cx - cardW - 18 * sx;
   const rightX = cx + 18 * sx;
 
-  // Rates Header Line
-  const headerY = 1200 * sy;
+  renderScallopedCrestCard(ctx, leftX, cardY, cardW, cardH, "Gold Rate", "(1GM - 22K)", rates.gold1gStr, sc, sx, sy, "gold", true);
+  renderScallopedCrestCard(ctx, rightX, cardY, cardW, cardH, "Silver Rate", "(1GM)", rates.silver1gStr, sc, sx, sy, "silver", true);
+
+  // --- CENTERED PHONE CAPSULE PILL ---
+  const phonePillH = 104 * sy;
+  const phonePillY = 1564 * sy;
+  const phonePillMidY = phonePillY + phonePillH / 2;
+
   ctx.save();
-  ctx.shadowColor = "rgba(0,0,0,0.95)"; ctx.shadowBlur = 14 * sc;
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = `bold ${Math.round(40 * sc)}px Georgia, "Playfair Display", serif`;
-  ctx.fillText("TODAY'S GOLD RATE", leftX, headerY);
+  ctx.font = `bold ${Math.round(58 * sc)}px "Plus Jakarta Sans", "Inter", sans-serif`;
+  const phoneTextW = ctx.measureText(phone).width;
+  const phonePillW = Math.min(W - 96 * sx, Math.max(640 * sx, phoneTextW + 200 * sx));
+  const phonePillX = cx - phonePillW / 2;
 
-  ctx.textAlign = "right";
-  ctx.fillStyle = "#FFF6D4";
-  ctx.font = `bold ${Math.round(34 * sc)}px "Outfit", "Inter", sans-serif`;
-  ctx.fillText(dateStr, rightX + cardW, headerY);
-  ctx.restore();
-
-  // Render LEFT: 1g Gold & RIGHT: 1g Silver (with metallic silver styling)
-  renderScallopedCrestCard(ctx, leftX, cardY, cardW, cardH, "Gold Rate", "1GM  22K", rates.gold1gStr, sc, sx, sy, "gold");
-  renderScallopedCrestCard(ctx, rightX, cardY, cardW, cardH, "Silver Rate", "1GM", rates.silver1gStr, sc, sx, sy, "silver");
-
-  // --- FOOTER SECTION (PHONE ON TOP, FULL SIZE ADDRESS, SMALL 916 HALLMARK BELOW IN CORNER) ---
-  const fY = 1575 * sy;
-
-  // Solid Dark Footer Bar Fill
-  ctx.fillStyle = "#0F0406";
-  ctx.fillRect(0, fY, W, H - fY);
-
-  // Top Thin Gold Line
-  ctx.strokeStyle = "rgba(212, 175, 55, 0.45)";
-  ctx.lineWidth = 1.6 * sc;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.65)";
+  ctx.shadowBlur = 18 * sc;
+  const phonePillBg = ctx.createLinearGradient(phonePillX, phonePillY, phonePillX, phonePillY + phonePillH);
+  phonePillBg.addColorStop(0, "rgba(40, 8, 12, 0.90)");
+  phonePillBg.addColorStop(1, "rgba(22, 4, 7, 0.94)");
+  ctx.fillStyle = phonePillBg;
   ctx.beginPath();
-  ctx.moveTo(60 * sx, fY);
-  ctx.lineTo(W - 60 * sx, fY);
+  roundRect(ctx, phonePillX, phonePillY, phonePillW, phonePillH, phonePillH / 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.strokeStyle = "#F5D37E";
+  ctx.lineWidth = 2.6 * sc;
   ctx.stroke();
 
-  // LEFT COLUMN (x = 70 * sx) - Phone on Top, Address below covering full width
-  const footerLeftX = 70 * sx;
+  ctx.strokeStyle = "rgba(255, 244, 200, 0.35)";
+  ctx.lineWidth = 1.2 * sc;
+  ctx.beginPath();
+  roundRect(ctx, phonePillX + 5 * sc, phonePillY + 5 * sy, phonePillW - 10 * sc, phonePillH - 10 * sy, (phonePillH - 10 * sy) / 2);
+  ctx.stroke();
 
-  // 1. TOP LINE: Phone Icon + Phone Number
-  const phoneY = fY + 54 * sy;
-  drawVectorIconBadge(ctx, footerLeftX, phoneY, 28 * sc, "phone", sc, "#FFE566");
+  // Phone Icon Badge inside Left of Pill
+  const phoneIconR = 34 * sc;
+  const phoneIconX = phonePillX + 56 * sx;
+  drawVectorIconBadge(ctx, phoneIconX, phonePillMidY, phoneIconR, "phone", sc * 1.2, "#F5D37E");
 
-  ctx.save();
-  ctx.textAlign = "left";
-  ctx.shadowColor = "rgba(255, 229, 102, 0.6)";
-  ctx.shadowBlur = 10 * sc;
-  ctx.fillStyle = "#FFE566";
-  ctx.font = `bold ${Math.round(68 * sc)}px "Inter", "Outfit", "Segoe UI", sans-serif`;
-  ctx.fillText(phone, footerLeftX + 54 * sx, phoneY + 20 * sy);
+  // Phone Number inside Pill
+  drawFittedSingleLineText(
+    ctx,
+    phone,
+    phoneIconX + phoneIconR + 24 * sx,
+    phonePillMidY + 20 * sy,
+    phonePillW - (phoneIconR * 2 + 110 * sx),
+    58 * sc,
+    36 * sc,
+    "800",
+    '"Plus Jakarta Sans", "Inter", sans-serif',
+    "#FFE566",
+    "left"
+  );
   ctx.restore();
 
-  // 2. MIDDLE LINE: Location Pin Icon + Showroom Address (Cover full size width, increased size)
-  const pinY = fY + 128 * sy;
-  drawVectorIconBadge(ctx, footerLeftX, pinY + 8 * sy, 24 * sc, "pin", sc, "#D4AF37");
+  // --- CENTERED ADDRESS ROW BELOW PHONE PILL ---
+  const addrRowCenterY = 1744 * sy;
+  const pinR = 32 * sc;
+  const pinGap = 24 * sx;
+  const maxAddrRowW = Math.min(W - 140 * sx, Math.max(phonePillW - 44 * sx, 680 * sx));
+  const addressMaxW = maxAddrRowW - (pinR * 2 + pinGap);
 
-  const addressStartX = footerLeftX + 54 * sx;
-  const addressMaxW = W - addressStartX - 70 * sx;
+  const cleanAddr = String(address || "").replace(/[\r\n]+/g, ", ").replace(/\s+/g, " ").trim();
+  if (cleanAddr) {
+    ctx.save();
+    const addrWords = cleanAddr.split(" ").filter(Boolean);
+    const wrapAddrLines = (size) => {
+      ctx.font = `500 ${size}px "Inter", "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+      const res = [];
+      let cur = "";
+      for (let i = 0; i < addrWords.length; i++) {
+        const w = addrWords[i];
+        const test = cur ? `${cur} ${w}` : w;
+        if (ctx.measureText(test).width <= addressMaxW) {
+          cur = test;
+        } else {
+          if (cur) res.push(cur);
+          cur = w;
+        }
+      }
+      if (cur) res.push(cur);
+      return res;
+    };
 
-  ctx.save();
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#FFFFFF";
-  ctx.shadowColor = "rgba(0, 0, 0, 0.9)";
-  ctx.shadowBlur = 8 * sc;
-  drawShowroomAddress(ctx, address, addressStartX, pinY + 14 * sy, addressMaxW, sc, 2);
-  ctx.restore();
+    let addrFontSize = Math.round(34 * sc);
+    let addrLines = wrapAddrLines(addrFontSize);
+    while (addrLines.length > 2 && addrFontSize > Math.round(22 * sc)) {
+      addrFontSize -= 2;
+      addrLines = wrapAddrLines(addrFontSize);
+    }
+    if (addrLines.length > 2) addrLines = addrLines.slice(0, 2);
 
-  // 3. BELOW ADDRESS: Small 916 Hallmark Logo in Bottom Corner
-  const hallmarkCenterX = W - 110 * sx;
-  const hallmarkCenterY = H - 52 * sy;
-  drawRealBIS916Hallmark(ctx, hallmarkCenterX, hallmarkCenterY, sc * 0.48, "gold", hallmarkImg);
+    ctx.font = `500 ${addrFontSize}px "Inter", "Plus Jakarta Sans", "Segoe UI", sans-serif`;
+    let maxLineW = 0;
+    addrLines.forEach((line) => {
+      const lw = ctx.measureText(line).width;
+      if (lw > maxLineW) maxLineW = lw;
+    });
 
-  const bottomGoldGrad = ctx.createLinearGradient(0, 0, W, 0);
-  bottomGoldGrad.addColorStop(0, "rgba(212,175,55,0.2)");
-  bottomGoldGrad.addColorStop(0.5, "#D4AF37");
-  bottomGoldGrad.addColorStop(1, "rgba(212,175,55,0.2)");
-  ctx.fillStyle = bottomGoldGrad;
-  ctx.fillRect(0, H - 6 * sy, W, 6 * sy);
+    const totalAddrRowW = pinR * 2 + pinGap + maxLineW;
+    const rowStartX = cx - totalAddrRowW / 2;
+    const pinX = rowStartX + pinR;
+    const addressStartX = rowStartX + pinR * 2 + pinGap;
+
+    drawVectorIconBadge(ctx, pinX, addrRowCenterY - 2 * sy, pinR, "pin", sc * 1.15, "#F5D37E");
+
+    ctx.fillStyle = "#FFF8E7";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+    ctx.shadowBlur = 6;
+    const lineH = Math.round(addrFontSize * 1.28);
+    const firstY = addrRowCenterY - ((addrLines.length - 1) * lineH) / 2;
+    addrLines.forEach((line, idx) => {
+      ctx.fillText(line, addressStartX, firstY + idx * lineH);
+    });
+    ctx.restore();
+  }
+
+  // --- BOTTOM FLORAL GOLD ORNAMENTAL DIVIDER ---
+  drawRoyalBottomFloralDivider(ctx, cx, 1862 * sy, 360 * sx, sc);
+
   ctx.restore();
 };
 
